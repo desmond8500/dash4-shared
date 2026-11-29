@@ -254,6 +254,23 @@ describe('client API', () => {
     expect(await pdf.text()).toBe('%PDF-1.7')
   })
 
+  it('demande le PDF avec ou sans la feuille de suivi', async () => {
+    const fetch = vi.fn().mockImplementation(async () => new Response('%PDF-1.7', { status: 200 }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+
+    await api.quotes.pdf(3, undefined, false)
+    await api.quotes.pdf(3, true, true)
+    await api.invoices.pdf(5, false)
+    await api.invoices.pdf(5)
+
+    expect(fetch.mock.calls.map((c) => c[0])).toEqual([
+      'https://api.test/api/v1/quotes/3/pdf?tracking=0',
+      'https://api.test/api/v1/quotes/3/pdf?neutral=1&tracking=1',
+      'https://api.test/api/v1/invoices/5/pdf?tracking=0',
+      'https://api.test/api/v1/invoices/5/pdf',
+    ])
+  })
+
   it('ajoute et retire des devis d\'un devis groupé', async () => {
     const fetch = vi.fn().mockResolvedValue(jsonResponse(200, { data: { id: 9, kind: { value: 'grouped' }, grouped_quotes: [] } }))
     const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })

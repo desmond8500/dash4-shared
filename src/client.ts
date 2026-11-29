@@ -1350,9 +1350,14 @@ export function createApiClient(options: ApiClientOptions) {
       /**
        * PDF du devis (logo, banque, signature et cachet).
        * `neutral` : version neutre ou non pour ce téléchargement ; sans valeur, le réglage du devis.
+       * `tracking` : avec (par défaut) ou sans la feuille de suivi « Déposé / Payé » en fin de document.
        */
-      pdf(id: number, neutral?: boolean): Promise<Blob> {
-        return requestBlob(`quotes/${id}/pdf${neutral === undefined ? '' : `?neutral=${neutral ? 1 : 0}`}`)
+      pdf(id: number, neutral?: boolean, tracking?: boolean): Promise<Blob> {
+        const params = new URLSearchParams()
+        if (neutral !== undefined) params.set('neutral', neutral ? '1' : '0')
+        if (tracking !== undefined) params.set('tracking', tracking ? '1' : '0')
+        const query = params.toString()
+        return requestBlob(`quotes/${id}/pdf${query ? `?${query}` : ''}`)
       },
       /** Copie signée par le client : le devis passe à « Accepté ». */
       async uploadSignedCopy(id: number, file: Blob, filename: string): Promise<Quote> {
@@ -1531,8 +1536,9 @@ export function createApiClient(options: ApiClientOptions) {
       async removePayment(paymentId: number): Promise<Invoice> {
         return (await request<Wrapped<Invoice>>('DELETE', `invoice-payments/${paymentId}`)).data
       },
-      pdf(id: number): Promise<Blob> {
-        return requestBlob(`invoices/${id}/pdf`)
+      /** PDF de la facture ; `tracking` : avec (par défaut) ou sans la feuille de suivi « Déposé / Payé ». */
+      pdf(id: number, tracking?: boolean): Promise<Blob> {
+        return requestBlob(`invoices/${id}/pdf${tracking === undefined ? '' : `?tracking=${tracking ? 1 : 0}`}`)
       },
       async emailDraft(id: number): Promise<QuoteEmailDraft> {
         return (await request<Wrapped<QuoteEmailDraft>>('GET', `invoices/${id}/email-draft`)).data
