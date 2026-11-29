@@ -254,6 +254,21 @@ describe('client API', () => {
     expect(await pdf.text()).toBe('%PDF-1.7')
   })
 
+  it('ajoute et retire des devis d\'un devis groupé', async () => {
+    const fetch = vi.fn().mockResolvedValue(jsonResponse(200, { data: { id: 9, kind: { value: 'grouped' }, grouped_quotes: [] } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+
+    await api.quotes.addGrouped(9, [3, 4])
+    await api.quotes.removeGrouped(9, 3)
+    await api.quotes.list({ groupable_for: 9 })
+
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/quotes/9/grouped-quotes')
+    expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body)).toEqual({ quote_ids: [3, 4] })
+    expect(fetch.mock.calls[1]?.[0]).toBe('https://api.test/api/v1/quotes/9/grouped-quotes/3')
+    expect(fetch.mock.calls[1]?.[1]?.method).toBe('DELETE')
+    expect(fetch.mock.calls[2]?.[0]).toBe('https://api.test/api/v1/quotes?groupable_for=9')
+  })
+
   it('ajoute une dépense avec justificatif en multipart', async () => {
     const fetch = vi.fn().mockResolvedValue(jsonResponse(200, { data: { id: 3, expenses_total: 95000 } }))
     const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })

@@ -1334,6 +1334,14 @@ export function createApiClient(options: ApiClientOptions) {
       async duplicate(id: number): Promise<Quote> {
         return (await request<Wrapped<Quote>>('POST', `quotes/${id}/duplicate`)).data
       },
+      /** Ajoute des devis du même client au devis groupé ; renvoie le devis groupé à jour. */
+      async addGrouped(groupId: number, quoteIds: number[]): Promise<Quote> {
+        return (await request<Wrapped<Quote>>('POST', `quotes/${groupId}/grouped-quotes`, { quote_ids: quoteIds })).data
+      },
+      /** Retire un devis du devis groupé ; renvoie le devis groupé à jour. */
+      async removeGrouped(groupId: number, quoteId: number): Promise<Quote> {
+        return (await request<Wrapped<Quote>>('DELETE', `quotes/${groupId}/grouped-quotes/${quoteId}`)).data
+      },
       /** Crée les appareils du chantier du projet depuis les lignes du devis (seul le reste de chaque ligne). */
       async toSite(id: number, payload: QuoteSitePayload): Promise<{ site: Site; created: number }> {
         const res = await request<Wrapped<Site> & { meta: { created: number } }>('POST', `quotes/${id}/site-equipment`, payload)

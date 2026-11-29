@@ -704,6 +704,21 @@ export type SettingsPayload = Partial<Omit<AppSettings, 'next_numbers' | 'number
 
 export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'refused' | 'cancelled'
 
+/** Devis ordinaire, ou devis groupé (regroupe de petits devis d'un client pour les facturer en une fois). */
+export type QuoteKind = 'standard' | 'grouped'
+
+/** Devis regroupé dans un devis groupé. Montants : `prices.view`. */
+export interface GroupedQuoteSummary {
+  id: number
+  number: string
+  title: string
+  issued_at: string | null
+  status: Labelled<QuoteStatus>
+  project: { id: number; name: string } | null
+  net_amount?: number
+  total?: number
+}
+
 export const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
   draft: 'Brouillon',
   sent: 'Envoyé',
@@ -751,6 +766,8 @@ export interface QuoteLine {
   id: number
   quote_section_id: number
   position: number
+  /** Ligne qui reprend un devis regroupé : non modifiable dans le devis groupé. */
+  source_quote_id: number | null
   article_id: number | null
   article?: QuoteLineArticle | null
   designation: string
@@ -787,6 +804,13 @@ export interface Quote {
   number: string
   title: string
   status: Labelled<QuoteStatus>
+  /** Devis ordinaire ou groupé (fixé à la création). */
+  kind: Labelled<QuoteKind>
+  /** Devis groupé qui contient ce devis (null : aucun). */
+  group_quote_id: number | null
+  group_quote?: { id: number; number: string; title: string; status: QuoteStatus } | null
+  /** Devis groupé seulement, sur la fiche : les devis regroupés. */
+  grouped_quotes?: GroupedQuoteSummary[]
   client_id: number
   /** Nom du client propre à ce devis (null : celui de la fiche client). */
   client_name?: string | null
@@ -849,6 +873,8 @@ export interface Quote {
 
 export interface QuotePayload {
   client_uuid?: string
+  /** À la création seulement. */
+  kind?: QuoteKind
   client_id: number
   client_name?: string | null
   project_id?: number | null
@@ -892,6 +918,9 @@ export interface QuoteFilters extends SyncFilters {
   client_id?: number
   project_id?: number
   year?: number
+  kind?: QuoteKind
+  /** Id d'un devis groupé : devis de son client que l'on peut encore y ajouter. */
+  groupable_for?: number
 }
 
 // ---------------------------------------------------------------------------
