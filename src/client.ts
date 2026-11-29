@@ -1351,11 +1351,13 @@ export function createApiClient(options: ApiClientOptions) {
        * PDF du devis (logo, banque, signature et cachet).
        * `neutral` : version neutre ou non pour ce téléchargement ; sans valeur, le réglage du devis.
        * `tracking` : avec (par défaut) ou sans la feuille de suivi « Déposé / Payé » en fin de document.
+       * `proposal` : la proposition technique à la suite du devis, dans le même PDF.
        */
-      pdf(id: number, neutral?: boolean, tracking?: boolean): Promise<Blob> {
+      pdf(id: number, neutral?: boolean, tracking?: boolean, proposal?: boolean): Promise<Blob> {
         const params = new URLSearchParams()
         if (neutral !== undefined) params.set('neutral', neutral ? '1' : '0')
         if (tracking !== undefined) params.set('tracking', tracking ? '1' : '0')
+        if (proposal) params.set('proposal', '1')
         const query = params.toString()
         return requestBlob(`quotes/${id}/pdf${query ? `?${query}` : ''}`)
       },

@@ -260,12 +260,14 @@ describe('client API', () => {
 
     await api.quotes.pdf(3, undefined, false)
     await api.quotes.pdf(3, true, true)
+    await api.quotes.pdf(3, undefined, false, true)
     await api.invoices.pdf(5, false)
     await api.invoices.pdf(5)
 
     expect(fetch.mock.calls.map((c) => c[0])).toEqual([
       'https://api.test/api/v1/quotes/3/pdf?tracking=0',
       'https://api.test/api/v1/quotes/3/pdf?neutral=1&tracking=1',
+      'https://api.test/api/v1/quotes/3/pdf?tracking=0&proposal=1',
       'https://api.test/api/v1/invoices/5/pdf?tracking=0',
       'https://api.test/api/v1/invoices/5/pdf',
     ])
