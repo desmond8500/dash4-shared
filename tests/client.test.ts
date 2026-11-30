@@ -274,7 +274,7 @@ describe('client API', () => {
   })
 
   it('ajoute et retire des devis d\'un devis groupé', async () => {
-    const fetch = vi.fn().mockResolvedValue(jsonResponse(200, { data: { id: 9, kind: { value: 'grouped' }, grouped_quotes: [] } }))
+    const fetch = vi.fn().mockImplementation(async () => jsonResponse(200, { data: { id: 9, kind: { value: 'grouped' }, grouped_quotes: [] } }))
     const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
 
     await api.quotes.addGrouped(9, [3, 4])
