@@ -1944,6 +1944,103 @@ export interface InboundEmailMeta extends PaginationMeta {
 }
 
 // ---------------------------------------------------------------------------
+// Imprimantes réseau : scans et impressions (`printing.*`)
+// ---------------------------------------------------------------------------
+
+export interface Printer {
+  id: number
+  name: string
+  location: string | null
+  model: string | null
+  /** Adresse IP ou nom sur le réseau local (page de réglage : http://adresse). */
+  network_address: string | null
+  is_default: boolean
+  is_active: boolean
+  /** Adresse d'impression par e-mail renseignée et imprimante active. */
+  can_print_by_email: boolean
+  /** Réglages, avec `printing.manage` seulement. */
+  print_email?: string | null
+  scan_sender?: string | null
+  scan_folder?: string | null
+  notes: string | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface PrinterPayload {
+  name: string
+  location?: string | null
+  model?: string | null
+  network_address?: string | null
+  print_email?: string | null
+  scan_sender?: string | null
+  scan_folder?: string | null
+  is_default?: boolean
+  is_active?: boolean
+  notes?: string | null
+}
+
+export type PrintJobStatus = 'sent' | 'failed'
+
+export interface PrintJob {
+  id: number
+  printer: { id: number; name: string } | null
+  document_id: number | null
+  name: string
+  copies: number
+  size: number
+  status: Labelled<PrintJobStatus>
+  error: string | null
+  creator?: UserRef | null
+  created_at: string | null
+}
+
+export type ScanSource = 'email' | 'folder' | 'upload'
+export type ScanStatus = 'new' | 'attached' | 'ignored'
+
+export interface Scan {
+  id: number
+  name: string
+  mime_type: string | null
+  size: number
+  source: Labelled<ScanSource>
+  status: Labelled<ScanStatus>
+  printer: { id: number; name: string } | null
+  sender: string | null
+  subject: string | null
+  received_at: string | null
+  /** Chemin à passer à `api.scans.file` (fichier privé). */
+  file_path: string
+  document_id: number | null
+  /** Fiche à laquelle le scan a été rattaché. */
+  attached_to: { type: AttachableType; id: number; label: string } | null
+  creator?: UserRef | null
+  handler?: UserRef | null
+  handled_at: string | null
+}
+
+export interface ScanMeta extends PaginationMeta {
+  new_count: number
+  email: { configured: boolean; address: string | null }
+  folder: { configured: boolean }
+}
+
+export interface ScanFilters {
+  status?: ScanStatus | 'all'
+  search?: string
+  printer_id?: number
+  page?: number
+  per_page?: number
+}
+
+export interface ScanFetchResult {
+  imported: number
+  skipped: number
+  failed: number
+  errors: string[]
+}
+
+// ---------------------------------------------------------------------------
 // Journaux d'intervention (`journals.*`)
 // ---------------------------------------------------------------------------
 

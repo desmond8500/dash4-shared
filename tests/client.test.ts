@@ -536,3 +536,28 @@ describe('espace technicien', () => {
     expect(fetch.mock.calls[3]?.[0]).toBe('https://api.test/api/v1/journals/7/send')
   })
 })
+
+describe('imprimantes et scans', () => {
+  it('imprime un fichier généré ou un document, envoie des scans et les rattache à une fiche', async () => {
+    const fetch = vi.fn().mockImplementation(async () => jsonResponse(201, { data: { id: 3 } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+
+    await api.printers.print(2, { file: new Blob(['%PDF']), filename: 'Devis.pdf' }, { copies: 2 })
+    await api.printers.print(2, { documentId: 8 })
+    await api.scans.upload([{ file: new Blob(['a']), filename: 'a.pdf' }, { file: new Blob(['b']), filename: 'b.jpg' }], 4)
+    await api.scans.attach(5, { type: 'journals', id: 12 })
+    await api.scans.list({ status: 'new', search: 'PV' })
+
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/printers/2/print')
+    const first = fetch.mock.calls[0]?.[1]?.body as FormData
+    expect((first.get('file') as File).name).toBe('Devis.pdf')
+    expect(first.get('copies')).toBe('2')
+    expect((fetch.mock.calls[1]?.[1]?.body as FormData).get('document_id')).toBe('8')
+    const upload = fetch.mock.calls[2]?.[1]?.body as FormData
+    expect(upload.getAll('files[]')).toHaveLength(2)
+    expect(upload.get('printer_id')).toBe('4')
+    expect(fetch.mock.calls[3]?.[0]).toBe('https://api.test/api/v1/scans/5/attach')
+    expect(JSON.parse(fetch.mock.calls[3]?.[1]?.body)).toEqual({ type: 'journals', id: 12 })
+    expect(fetch.mock.calls[4]?.[0]).toBe('https://api.test/api/v1/scans?status=new&search=PV')
+  })
+})

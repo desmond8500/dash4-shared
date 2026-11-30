@@ -175,6 +175,13 @@ import type {
   MessagingUser,
   ProfilePayload,
   PasswordPayload,
+  Printer,
+  PrinterPayload,
+  PrintJob,
+  Scan,
+  ScanFetchResult,
+  ScanFilters,
+  ScanMeta,
 } from './types.js'
 
 /** Où stocker le jeton : localStorage sur le web, stockage sécurisé sur mobile. */
@@ -1288,6 +1295,80 @@ export function createApiClient(options: ApiClientOptions) {
       },
       async remove(linkId: number): Promise<void> {
         await request('DELETE', `links/${linkId}`)
+      },
+    },
+
+    /** Imprimantes réseau (`printing.print`, `printing.scan` pour la liste ; réglages : `printing.manage`). */
+    printers: {
+      async list(): Promise<Printer[]> {
+        return (await request<Wrapped<Printer[]>>('GET', 'printers')).data
+      },
+      async create(payload: PrinterPayload): Promise<Printer> {
+        return (await request<Wrapped<Printer>>('POST', 'printers', payload)).data
+      },
+      async update(id: number, payload: Partial<PrinterPayload>): Promise<Printer> {
+        return (await request<Wrapped<Printer>>('PATCH', `printers/${id}`, payload)).data
+      },
+      async remove(id: number): Promise<void> {
+        await request('DELETE', `printers/${id}`)
+      },
+      /**
+       * Impression par e-mail (`printing.print`) : un fichier (PDF généré par l'appli…) ou un document d'une fiche.
+       * 1 à 10 exemplaires, 20 Mo au plus par envoi.
+       */
+      async print(id: number, source: { file: Blob; filename: string } | { documentId: number }, options: { copies?: number; name?: string } = {}): Promise<PrintJob> {
+        const form = new FormData()
+        if ('file' in source) form.append('file', source.file, source.filename)
+        else form.append('document_id', String(source.documentId))
+        if (options.copies) form.append('copies', String(options.copies))
+        if (options.name) form.append('name', options.name)
+        return (await request<Wrapped<PrintJob>>('POST', `printers/${id}/print`, form)).data
+      },
+      /** Page d'essai (`printing.manage`). */
+      async test(id: number): Promise<PrintJob> {
+        return (await request<Wrapped<PrintJob>>('POST', `printers/${id}/test`)).data
+      },
+      /** 50 dernières impressions (les siennes ; toutes avec `printing.manage`). */
+      async jobs(printerId?: number): Promise<PrintJob[]> {
+        return (await request<Wrapped<PrintJob[]>>('GET', 'print-jobs', undefined, { printer_id: printerId })).data
+      },
+    },
+
+    /** Scans à classer (`printing.scan`) : reçus des imprimantes ou envoyés depuis le poste. */
+    scans: {
+      list(filters: ScanFilters = {}): Promise<{ data: Scan[]; meta: ScanMeta }> {
+        return request('GET', 'scans', undefined, { ...filters })
+      },
+      async get(id: number): Promise<Scan> {
+        return (await request<Wrapped<Scan>>('GET', `scans/${id}`)).data
+      },
+      /** Envoi depuis le poste : 20 fichiers au plus (PDF, JPEG, PNG, TIFF, WebP, HEIC ; 20 Mo chacun). */
+      async upload(files: Array<{ file: Blob; filename: string }>, printerId?: number | null): Promise<Scan[]> {
+        const form = new FormData()
+        for (const f of files) form.append('files[]', f.file, f.filename)
+        if (printerId) form.append('printer_id', String(printerId))
+        return (await request<Wrapped<Scan[]>>('POST', 'scans', form)).data
+      },
+      /** Relève les imprimantes tout de suite. */
+      async fetch(): Promise<ScanFetchResult> {
+        return (await request<Wrapped<ScanFetchResult>>('POST', 'scans/fetch')).data
+      },
+      async update(id: number, payload: { name?: string; printer_id?: number | null }): Promise<Scan> {
+        return (await request<Wrapped<Scan>>('PATCH', `scans/${id}`, payload)).data
+      },
+      /** Rattache le scan à une fiche, où il devient un document (il faut pouvoir modifier la fiche). */
+      async attach(id: number, target: { type: AttachableType; id: number; name?: string | null }): Promise<{ scan: Scan; document: Document }> {
+        return (await request<Wrapped<{ scan: Scan; document: Document }>>('POST', `scans/${id}/attach`, target)).data
+      },
+      async ignore(id: number, restore = false): Promise<Scan> {
+        return (await request<Wrapped<Scan>>('POST', `scans/${id}/ignore`, restore ? { restore: true } : {})).data
+      },
+      async remove(id: number): Promise<void> {
+        await request('DELETE', `scans/${id}`)
+      },
+      /** Contenu du fichier (privé), pour l'aperçu, le téléchargement ou l'impression. */
+      file(scan: Pick<Scan, 'file_path'>): Promise<Blob> {
+        return requestBlob(scan.file_path)
       },
     },
 
