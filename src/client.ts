@@ -35,9 +35,20 @@ import type {
   Badge,
   DashboardData,
   DashboardLayout,
+  BadgeAssignResult,
+  BadgeFilters,
+  BadgeHolder,
+  BadgeHolderFilters,
+  BadgeHolderImportResult,
+  BadgeHolderPayload,
+  BadgeImageKind,
+  BadgeListMeta,
   BadgePayload,
+  BadgePdfFormat,
+  BadgeStatus,
   BadgeTemplate,
   BadgeTemplatePayload,
+  BadgeUpdatePayload,
   Contract,
   ContractFilters,
   ContractPayload,
@@ -857,12 +868,12 @@ export function createApiClient(options: ApiClientOptions) {
         await request('DELETE', `badge-templates/${id}`)
       },
       /** Logo ou image de fond du modèle (JPEG, PNG, WebP, 2 Mo). */
-      async uploadTemplateImage(id: number, kind: 'logo' | 'background', file: Blob, filename: string): Promise<BadgeTemplate> {
+      async uploadTemplateImage(id: number, kind: BadgeImageKind, file: Blob, filename: string): Promise<BadgeTemplate> {
         const form = new FormData()
         form.append('logo', file, filename)
         return (await request<Wrapped<BadgeTemplate>>('POST', `badge-templates/${id}/images/${kind}`, form)).data
       },
-      async removeTemplateImage(id: number, kind: 'logo' | 'background'): Promise<BadgeTemplate> {
+      async removeTemplateImage(id: number, kind: BadgeImageKind): Promise<BadgeTemplate> {
         return (await request<Wrapped<BadgeTemplate>>('DELETE', `badge-templates/${id}/images/${kind}`)).data
       },
       async list(projectId: number): Promise<Badge[]> {
@@ -875,7 +886,7 @@ export function createApiClient(options: ApiClientOptions) {
       async import(projectId: number, badges: BadgePayload[], templateId: number | null): Promise<Badge[]> {
         return (await request<Wrapped<Badge[]>>('POST', `projects/${projectId}/badges`, { badges, badge_template_id: templateId })).data
       },
-      async update(id: number, payload: BadgePayload): Promise<Badge> {
+      async update(id: number, payload: BadgeUpdatePayload): Promise<Badge> {
         return (await request<Wrapped<Badge>>('PATCH', `badges/${id}`, payload)).data
       },
       async remove(id: number): Promise<void> {
@@ -890,6 +901,79 @@ export function createApiClient(options: ApiClientOptions) {
       pdf(projectId: number, layout: 'cards' | 'sheet' = 'cards', ids: number[] = []): Promise<Blob> {
         const query = new URLSearchParams({ layout, ...(ids.length ? { ids: ids.join(',') } : {}) })
         return requestBlob(`projects/${projectId}/badges/pdf?${query.toString()}`)
+      },
+      async template(id: number): Promise<BadgeTemplate> {
+        return (await request<Wrapped<BadgeTemplate>>('GET', `badge-templates/${id}`)).data
+      },
+      /** Modèles avec leurs compteurs (badges en cours, à imprimer). */
+      async searchTemplates(filters: { search?: string; client_id?: number; project_id?: number } = {}): Promise<BadgeTemplate[]> {
+        return (await request<Wrapped<BadgeTemplate[]>>('GET', 'badge-templates', undefined, { ...filters })).data
+      },
+      async duplicateTemplate(id: number): Promise<BadgeTemplate> {
+        return (await request<Wrapped<BadgeTemplate>>('POST', `badge-templates/${id}/duplicate`)).data
+      },
+      /** Aperçu PDF d'une carte, avec une personne de l'annuaire ou une personne exemple. */
+      templatePreview(id: number, holderId?: number): Promise<Blob> {
+        return requestBlob(`badge-templates/${id}/preview${holderId ? `?holder_id=${holderId}` : ''}`)
+      },
+      /** Un badge « à imprimer » par personne ; celles qui en ont déjà un de ce modèle, ou parties, sont dans `skipped`. */
+      assign(templateId: number, payload: { holder_ids: number[]; valid_until?: string | null; project_id?: number | null; client_id?: number | null }): Promise<BadgeAssignResult> {
+        return request('POST', `badge-templates/${templateId}/assign`, payload)
+      },
+      all(filters: BadgeFilters = {}): Promise<{ data: Badge[]; meta: BadgeListMeta }> {
+        return request('GET', 'badges', undefined, { ...filters })
+      },
+      async get(id: number): Promise<Badge> {
+        return (await request<Wrapped<Badge>>('GET', `badges/${id}`)).data
+      },
+      async setStatus(ids: number[], status: BadgeStatus, note?: string | null): Promise<Badge[]> {
+        return (await request<Wrapped<Badge[]>>('POST', 'badges/status', { ids, status, ...(note ? { note } : {}) })).data
+      },
+      /** Badge perdu ou abîmé : l'ancien passe à « perdu », un nouveau « à imprimer » avec le numéro suivant. */
+      async replace(id: number, note?: string | null): Promise<Badge> {
+        return (await request<Wrapped<Badge>>('POST', `badges/${id}/replace`, note ? { note } : {})).data
+      },
+      /** PDF : `card` (cartes CR80, recto puis verso), `a4` (planches, versos en miroir) ou `handover` (liste de remise). */
+      file(ids: number[], format: BadgePdfFormat = 'card'): Promise<Blob> {
+        return requestBlob(`badges/pdf?${new URLSearchParams({ ids: ids.join(','), format }).toString()}`)
+      },
+    },
+
+    /** Personnes qui portent un badge (`badges.*`). */
+    badgeHolders: {
+      list(filters: BadgeHolderFilters = {}): Promise<{ data: BadgeHolder[]; meta: { current_page: number; last_page: number; per_page: number; total: number } }> {
+        return request('GET', 'badge-holders', undefined, { ...filters })
+      },
+      async get(id: number): Promise<BadgeHolder> {
+        return (await request<Wrapped<BadgeHolder>>('GET', `badge-holders/${id}`)).data
+      },
+      async create(payload: BadgeHolderPayload & { lastname: string }): Promise<BadgeHolder> {
+        return (await request<Wrapped<BadgeHolder>>('POST', 'badge-holders', payload)).data
+      },
+      async update(id: number, payload: BadgeHolderPayload): Promise<BadgeHolder> {
+        return (await request<Wrapped<BadgeHolder>>('PATCH', `badge-holders/${id}`, payload)).data
+      },
+      async remove(id: number): Promise<void> {
+        await request('DELETE', `badge-holders/${id}`)
+      },
+      /** Photo d'identité, recadrée au format 3:4 par le serveur. */
+      async uploadPhoto(id: number, file: Blob, filename: string): Promise<BadgeHolder> {
+        const form = new FormData()
+        form.append('logo', file, filename)
+        return (await request<Wrapped<BadgeHolder>>('POST', `badge-holders/${id}/photo`, form)).data
+      },
+      async removePhoto(id: number): Promise<BadgeHolder> {
+        return (await request<Wrapped<BadgeHolder>>('DELETE', `badge-holders/${id}/photo`)).data
+      },
+      /** Import (1 000 lignes au plus) ; doublons laissés de côté, ou mis à jour avec `on_duplicate: 'update'`. */
+      async import(payload: { rows: BadgeHolderPayload[]; client_id?: number | null; on_duplicate?: 'skip' | 'update'; template_id?: number | null }): Promise<BadgeHolderImportResult> {
+        return (await request<Wrapped<BadgeHolderImportResult>>('POST', 'badge-holders/import', payload)).data
+      },
+      /** Photos en lot, nommées par matricule (`M-0042.jpg`) ou par « Prénom Nom ». */
+      async photos(files: Array<{ file: Blob; filename: string }>): Promise<{ matched: Array<{ file: string; holder_id: number; name: string }>; unmatched: string[] }> {
+        const form = new FormData()
+        for (const f of files) form.append('files[]', f.file, f.filename)
+        return (await request<Wrapped<{ matched: Array<{ file: string; holder_id: number; name: string }>; unmatched: string[] }>>('POST', 'badge-holders/photos', form)).data
       },
     },
 

@@ -2677,29 +2677,107 @@ export const BADGE_FIELDS: Array<{ value: BadgeField; label: string }> = [
   { value: 'valid_until', label: "Valable jusqu'au" },
 ]
 
+/** Éléments d'une face de badge, placés librement en mm (voir `src/badges.ts`). */
+export type BadgeElementType = 'text' | 'field' | 'photo' | 'logo' | 'shape'
+
+/** Champs imprimables d'un badge (personne, badge, projet, client). */
+export type BadgeFieldKey =
+  | 'full_name' | 'firstname' | 'lastname' | 'job_title' | 'department' | 'division' | 'company'
+  | 'employee_number' | 'number' | 'valid_until' | 'phone' | 'email' | 'blood_group' | 'emergency_contact'
+  | 'extra_1' | 'extra_2' | 'project' | 'client'
+
+export interface BadgeElement {
+  id: string
+  type: BadgeElementType
+  /** Position et taille en mm depuis le coin haut gauche de la carte. */
+  x: number
+  y: number
+  w: number
+  h: number
+  /** Texte fixe (type `text`). */
+  text?: string
+  /** Champ imprimé (type `field`). */
+  field?: BadgeFieldKey
+  /** Libellé imprimé au-dessus de la valeur d'un champ (« Matricule »…). */
+  label?: string
+  /** Taille du texte en points. */
+  font_size?: number
+  bold?: boolean
+  italic?: boolean
+  uppercase?: boolean
+  align?: 'left' | 'center' | 'right'
+  color?: string
+  background?: string
+  border_color?: string
+  /** Arrondi des coins en mm. */
+  radius?: number
+}
+
 export interface BadgeTemplate {
   id: number
   client_id: number | null
   client?: { id: number; name: string } | null
+  project_id: number | null
+  project?: { id: number; name: string } | null
   name: string
+  description: string | null
   orientation: 'landscape' | 'portrait'
+  width_mm: number
+  height_mm: number
+  has_back: boolean
   primary_color: string
   text_color: string
   title: string | null
   subtitle: string | null
   fields: BadgeField[]
   footer: string | null
+  /** Recto : la mise en page enregistrée, ou celle reprise des réglages d'avant. */
+  front_layout: BadgeElement[]
+  back_layout: BadgeElement[]
+  has_custom_layout: boolean
+  /** `{####}` = compteur sur 4 chiffres, `{YYYY}` = année. */
+  number_format: string
+  next_number: number
+  next_number_preview: string
+  default_validity_months: number | null
   logo_url: string | null
   background_url: string | null
+  back_background_url: string | null
+  active_badges_count?: number
+  to_print_count?: number
   updated_at: string | null
 }
 
-export type BadgeTemplatePayload = Partial<Pick<BadgeTemplate, 'client_id' | 'name' | 'orientation' | 'primary_color' | 'text_color' | 'title' | 'subtitle' | 'fields' | 'footer'>>
+export type BadgeTemplatePayload = Partial<Pick<BadgeTemplate,
+  | 'client_id' | 'project_id' | 'name' | 'description' | 'orientation' | 'has_back' | 'primary_color' | 'text_color'
+  | 'title' | 'subtitle' | 'fields' | 'footer' | 'front_layout' | 'back_layout' | 'number_format' | 'next_number'
+  | 'default_validity_months'>>
+
+export type BadgeImageKind = 'logo' | 'background' | 'back_background'
+
+export type BadgeStatus = 'to_print' | 'printed' | 'given' | 'returned' | 'expired' | 'lost'
+
+export interface BadgeEvent {
+  status: Labelled<BadgeStatus>
+  note: string | null
+  creator: UserRef | null
+  created_at: string | null
+}
 
 export interface Badge {
   id: number
-  project_id: number
+  badge_holder_id: number | null
   badge_template_id: number | null
+  template?: { id: number; name: string } | null
+  project_id: number | null
+  project?: { id: number; name: string } | null
+  client_id: number | null
+  client?: { id: number; name: string } | null
+  number: string | null
+  status: Labelled<BadgeStatus>
+  /** À imprimer, imprimé ou remis : en circulation. */
+  is_active: boolean
+  // Personne (reprise de sa fiche)
   firstname: string | null
   lastname: string | null
   full_name: string
@@ -2707,14 +2785,106 @@ export interface Badge {
   department: string | null
   division: string | null
   employee_number: string | null
+  company: string | null
   address: string | null
-  valid_until: string | null
   photo_url: string | null
+  valid_until: string | null
   printed_at: string | null
+  given_at: string | null
+  returned_at: string | null
+  events?: BadgeEvent[]
   updated_at: string | null
 }
 
 export type BadgePayload = Partial<Pick<Badge, 'badge_template_id' | 'firstname' | 'lastname' | 'job_title' | 'department' | 'division' | 'employee_number' | 'address' | 'valid_until'>>
+
+export type BadgeUpdatePayload = BadgePayload & Partial<Pick<Badge, 'number' | 'project_id' | 'client_id'>>
+
+export interface BadgeFilters {
+  template_id?: number
+  holder_id?: number
+  project_id?: number
+  client_id?: number
+  /** Un état, `active` (à imprimer, imprimé, remis) ou `all`. */
+  status?: BadgeStatus | 'active' | 'all'
+  search?: string
+  page?: number
+  per_page?: number
+}
+
+export interface BadgeListMeta {
+  current_page: number
+  last_page: number
+  per_page: number
+  total: number
+  /** Nombre de badges du modèle par état (avec `template_id`). */
+  counts: Partial<Record<BadgeStatus, number>> | null
+}
+
+export type BadgePdfFormat = 'card' | 'a4' | 'handover'
+
+export type BadgeHolderStatus = 'active' | 'left'
+
+/** Personne qui porte un badge, saisie une fois puis affectée à des modèles. */
+export interface BadgeHolder {
+  id: number
+  firstname: string | null
+  lastname: string
+  full_name: string
+  photo_url: string | null
+  job_title: string | null
+  department: string | null
+  division: string | null
+  client_id: number | null
+  client?: { id: number; name: string } | null
+  company_name: string | null
+  /** Client de Dash4 ou nom libre. */
+  company: string | null
+  employee_number: string | null
+  phone: string | null
+  email: string | null
+  blood_group: string | null
+  emergency_contact: string | null
+  extra_1: string | null
+  extra_2: string | null
+  status: Labelled<BadgeHolderStatus>
+  left_at: string | null
+  notes: string | null
+  active_badges_count?: number
+  badges?: Badge[]
+  created_at: string | null
+  updated_at: string | null
+}
+
+export type BadgeHolderPayload = Partial<Pick<BadgeHolder,
+  | 'firstname' | 'lastname' | 'job_title' | 'department' | 'division' | 'client_id' | 'company_name' | 'employee_number'
+  | 'phone' | 'email' | 'blood_group' | 'emergency_contact' | 'extra_1' | 'extra_2' | 'left_at' | 'notes'>> & { status?: BadgeHolderStatus }
+
+export interface BadgeHolderFilters {
+  search?: string
+  client_id?: number
+  status?: BadgeHolderStatus | 'all'
+  /** Personnes qui ont un badge actif de ce modèle. */
+  template_id?: number
+  /** Personnes qui n'ont pas de badge actif de ce modèle (pour en affecter). */
+  without_template_id?: number
+  page?: number
+  per_page?: number
+}
+
+export interface BadgeHolderImportResult {
+  created: number
+  updated: number
+  skipped: Array<{ row: number; name: string; existing_id: number }>
+  assigned: number
+  ids: number[]
+}
+
+export interface BadgeAssignResult {
+  data: Badge[]
+  skipped: Array<{ id: number; name: string; reason: string }>
+  message: string
+}
 
 // ---------------------------------------------------------------------------
 // Contrats et forfaits

@@ -561,3 +561,23 @@ describe('imprimantes et scans', () => {
     expect(fetch.mock.calls[4]?.[0]).toBe('https://api.test/api/v1/scans?status=new&search=PV')
   })
 })
+
+describe('badges', () => {
+  it('affecte un modèle, change les états en lot, importe des personnes et demande le PDF', async () => {
+    const fetch = vi.fn().mockImplementation(async () => jsonResponse(200, { data: [], skipped: [] }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+
+    await api.badges.assign(3, { holder_ids: [1, 2], valid_until: '2027-06-30' })
+    await api.badges.setStatus([5, 6], 'given', 'Remis à l’accueil')
+    await api.badges.all({ template_id: 3, status: 'active' })
+    await api.badgeHolders.import({ rows: [{ lastname: 'Diop' }], on_duplicate: 'update', template_id: 3 })
+    await api.badgeHolders.list({ without_template_id: 3, search: 'Di' })
+
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/badge-templates/3/assign')
+    expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body)).toEqual({ holder_ids: [1, 2], valid_until: '2027-06-30' })
+    expect(JSON.parse(fetch.mock.calls[1]?.[1]?.body)).toEqual({ ids: [5, 6], status: 'given', note: 'Remis à l’accueil' })
+    expect(fetch.mock.calls[2]?.[0]).toBe('https://api.test/api/v1/badges?template_id=3&status=active')
+    expect(fetch.mock.calls[3]?.[0]).toBe('https://api.test/api/v1/badge-holders/import')
+    expect(fetch.mock.calls[4]?.[0]).toBe('https://api.test/api/v1/badge-holders?without_template_id=3&search=Di')
+  })
+})
