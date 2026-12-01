@@ -1808,7 +1808,7 @@ export interface Task {
   status: Labelled<TaskStatus>
   priority: Labelled<Priority>
   project_id: number | null
-  project?: { id: number; name: string; address: string | null; latitude: number | null; longitude: number | null } | null
+  project?: { id: number; name: string; address: string | null; latitude: number | null; longitude: number | null; client?: { id: number; name: string } | null } | null
   client_id: number | null
   client?: { id: number; name: string; address: string | null } | null
   /** Jamais envoyé à un technicien. */
