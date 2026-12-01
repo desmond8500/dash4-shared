@@ -38,6 +38,7 @@ import type {
   BadgeAssignResult,
   Intern,
   InternActivities,
+  InternEvaluationSection,
   InternActivity,
   InternActivityPayload,
   InternFilters,
@@ -974,8 +975,12 @@ export function createApiClient(options: ApiClientOptions) {
       async removeActivity(activityId: number): Promise<void> {
         await request('DELETE', `intern-activities/${activityId}`)
       },
-      /** PDF : `report` (rapport de stage) ou `certificate` (attestation de stage). */
-      pdf(id: number, type: 'report' | 'certificate' = 'report'): Promise<Blob> {
+      /** Grille de la fiche d'évaluation (modèle ESP) : trois parties de cinq critères à quatre niveaux. */
+      async evaluationGrid(): Promise<InternEvaluationSection[]> {
+        return (await request<Wrapped<InternEvaluationSection[]>>('GET', 'interns/evaluation-grid')).data
+      },
+      /** PDF : `report` (rapport de stage), `certificate` (attestation) ou `evaluation` (fiche d'évaluation ESP). */
+      pdf(id: number, type: 'report' | 'certificate' | 'evaluation' = 'report'): Promise<Blob> {
         return requestBlob(`interns/${id}/pdf?type=${type}`)
       },
     },

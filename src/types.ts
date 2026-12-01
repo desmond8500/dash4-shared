@@ -3672,10 +3672,41 @@ export interface Intern {
   /** Compte Dash4 du stagiaire, s'il en a un : ses tâches et journaux entrent dans le rapport. */
   user_id: number | null
   user?: UserRef | null
+  /** Établissement et département (fiche d'évaluation de l'ESP). */
+  school: string | null
+  department: string | null
+  /** Thème du stage. */
+  topic: string | null
+  company_tutor: string | null
+  academic_supervisor: string | null
   notes: string | null
+  evaluation: InternEvaluation | null
   activities_count?: number
   created_at: string | null
   updated_at: string | null
+}
+
+/**
+ * Fiche d'évaluation (modèle ESP). `grid` : choix 0 à 3 par critère, clé « partie-critère »
+ * (ex. `presentation-superiors`), voir `InternEvaluationSection`.
+ */
+export interface InternEvaluation {
+  has_report: boolean | null
+  general: string | null
+  strengths: string | null
+  weaknesses: string | null
+  problems: string | null
+  /** Note du stage sur 20. */
+  grade: number | null
+  /** Date de l'évaluation (AAAA-MM-JJ). */
+  date: string | null
+  grid: Record<string, number>
+}
+
+export interface InternEvaluationSection {
+  key: string
+  label: string
+  criteria: { key: string; label: string; options: [string, string, string, string] }[]
 }
 
 export interface InternPayload {
@@ -3686,6 +3717,12 @@ export interface InternPayload {
   end_date?: string
   user_id?: number | null
   notes?: string | null
+  school?: string | null
+  department?: string | null
+  topic?: string | null
+  company_tutor?: string | null
+  academic_supervisor?: string | null
+  evaluation?: InternEvaluation | null
 }
 
 export interface InternFilters {

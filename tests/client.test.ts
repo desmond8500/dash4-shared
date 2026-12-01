@@ -599,4 +599,15 @@ describe('stagiaires', () => {
     expect(JSON.parse(fetch.mock.calls[1]?.[1]?.body)).toEqual({ date: '2026-01-10', title: 'Formation' })
     expect(fetch.mock.calls[2]?.[0]).toBe('https://api.test/api/v1/interns/4/pdf?type=certificate')
   })
+
+  it("charge la grille d'évaluation et demande la fiche ESP", async () => {
+    const fetch = vi.fn().mockImplementation(async () => jsonResponse(200, { data: [{ key: 'work', label: 'Travail', criteria: [] }] }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+
+    expect((await api.interns.evaluationGrid())[0]?.key).toBe('work')
+    await api.interns.pdf(4, 'evaluation')
+
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/interns/evaluation-grid')
+    expect(fetch.mock.calls[1]?.[0]).toBe('https://api.test/api/v1/interns/4/pdf?type=evaluation')
+  })
 })
