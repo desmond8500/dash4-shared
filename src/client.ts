@@ -36,6 +36,12 @@ import type {
   DashboardData,
   DashboardLayout,
   BadgeAssignResult,
+  Intern,
+  InternActivities,
+  InternActivity,
+  InternActivityPayload,
+  InternFilters,
+  InternPayload,
   BadgeFilters,
   BadgeHolder,
   BadgeHolderFilters,
@@ -936,6 +942,41 @@ export function createApiClient(options: ApiClientOptions) {
       /** PDF : `card` (cartes CR80, recto puis verso), `a4` (planches, versos en miroir) ou `handover` (liste de remise). */
       file(ids: number[], format: BadgePdfFormat = 'card'): Promise<Blob> {
         return requestBlob(`badges/pdf?${new URLSearchParams({ ids: ids.join(','), format }).toString()}`)
+      },
+    },
+
+    /** Stagiaires (`interns.*`) : fiche, activités, rapport de stage et attestation. */
+    interns: {
+      list(filters: InternFilters = {}): Promise<{ data: Intern[]; meta: { years: number[] } }> {
+        return request('GET', 'interns', undefined, { ...filters })
+      },
+      async get(id: number): Promise<Intern> {
+        return (await request<Wrapped<Intern>>('GET', `interns/${id}`)).data
+      },
+      async create(payload: InternPayload & Required<Pick<InternPayload, 'firstname' | 'lastname' | 'start_date' | 'end_date'>>): Promise<Intern> {
+        return (await request<Wrapped<Intern>>('POST', 'interns', payload)).data
+      },
+      async update(id: number, payload: InternPayload): Promise<Intern> {
+        return (await request<Wrapped<Intern>>('PATCH', `interns/${id}`, payload)).data
+      },
+      async remove(id: number): Promise<void> {
+        await request('DELETE', `interns/${id}`)
+      },
+      async activities(id: number): Promise<InternActivities> {
+        return (await request<Wrapped<InternActivities>>('GET', `interns/${id}/activities`)).data
+      },
+      async addActivity(id: number, payload: InternActivityPayload & Required<Pick<InternActivityPayload, 'date' | 'title'>>): Promise<InternActivity> {
+        return (await request<Wrapped<InternActivity>>('POST', `interns/${id}/activities`, payload)).data
+      },
+      async updateActivity(activityId: number, payload: InternActivityPayload): Promise<InternActivity> {
+        return (await request<Wrapped<InternActivity>>('PATCH', `intern-activities/${activityId}`, payload)).data
+      },
+      async removeActivity(activityId: number): Promise<void> {
+        await request('DELETE', `intern-activities/${activityId}`)
+      },
+      /** PDF : `report` (rapport de stage) ou `certificate` (attestation de stage). */
+      pdf(id: number, type: 'report' | 'certificate' = 'report'): Promise<Blob> {
+        return requestBlob(`interns/${id}/pdf?type=${type}`)
       },
     },
 

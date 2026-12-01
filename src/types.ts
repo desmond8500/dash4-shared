@@ -605,14 +605,17 @@ export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   purchase_order: 'Bons de commande',
 }
 
-export type SignatureDocument = 'quote' | 'invoice' | 'delivery_note' | 'report' | 'acceptance'
+export type SignatureDocument = 'quote' | 'invoice' | 'delivery_note' | 'purchase_order' | 'report' | 'acceptance' | 'contract' | 'internship'
 
 export const SIGNATURE_DOCUMENT_LABELS: Record<SignatureDocument, string> = {
   quote: 'Devis',
   invoice: 'Factures',
   delivery_note: 'Bons de livraison',
+  purchase_order: 'Bons de commande',
   report: "Rapports d'intervention",
   acceptance: 'Procès-verbaux',
+  contract: 'Contrats',
+  internship: 'Attestations et rapports de stage',
 }
 
 export interface Company {
@@ -3646,4 +3649,74 @@ export interface SiteProject {
   /** Le technicien y est affecté (sinon il y a une tâche, ou c'est un gestionnaire). */
   assigned: boolean
   updated_at: string | null
+}
+
+// ---------------------------------------------------------------------------
+// Stagiaires (`interns.*`)
+// ---------------------------------------------------------------------------
+
+export type InternStatus = 'upcoming' | 'current' | 'done'
+
+export interface Intern {
+  id: number
+  firstname: string
+  lastname: string
+  full_name: string
+  /** Année du stage (par défaut celle du début). */
+  year: number
+  start_date: string
+  end_date: string
+  /** « 3 mois », « 2 mois et 10 jours »… bornes comprises. */
+  duration: string
+  status: Labelled<InternStatus>
+  /** Compte Dash4 du stagiaire, s'il en a un : ses tâches et journaux entrent dans le rapport. */
+  user_id: number | null
+  user?: UserRef | null
+  notes: string | null
+  activities_count?: number
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface InternPayload {
+  firstname?: string
+  lastname?: string
+  year?: number | null
+  start_date?: string
+  end_date?: string
+  user_id?: number | null
+  notes?: string | null
+}
+
+export interface InternFilters {
+  search?: string
+  year?: number
+  status?: InternStatus
+}
+
+/** Activité notée par le tuteur. */
+export interface InternActivity {
+  id: number
+  intern_id: number
+  date: string
+  title: string
+  description: string | null
+  project: { id: number; name: string } | null
+  creator?: UserRef | null
+  created_at: string | null
+}
+
+export interface InternActivityPayload {
+  date?: string
+  title?: string
+  description?: string | null
+  project_id?: number | null
+}
+
+/** Activités sur la période du stage : notées, journaux où il intervient, tâches de son compte, projets. */
+export interface InternActivities {
+  manual: InternActivity[]
+  tasks: Array<{ id: number; title: string; status: Labelled<string>; date: string | null; project: { id: number; name: string } | null }>
+  journals: Array<{ id: number; title: string; type: Labelled<string>; date: string | null; project: { id: number; name: string } | null }>
+  projects: Array<{ id: number; name: string }>
 }

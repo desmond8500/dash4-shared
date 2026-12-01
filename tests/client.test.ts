@@ -584,3 +584,19 @@ describe('badges', () => {
     expect(JSON.parse(fetch.mock.calls[5]?.[1]?.body)).toEqual({ from_id: 9 })
   })
 })
+
+describe('stagiaires', () => {
+  it('liste par année et état, ajoute une activité et demande l’attestation', async () => {
+    const fetch = vi.fn().mockImplementation(async () => jsonResponse(200, { data: { id: 1 } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+
+    await api.interns.list({ year: 2026, status: 'current' })
+    await api.interns.addActivity(4, { date: '2026-01-10', title: 'Formation' })
+    await api.interns.pdf(4, 'certificate')
+
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/interns?year=2026&status=current')
+    expect(fetch.mock.calls[1]?.[0]).toBe('https://api.test/api/v1/interns/4/activities')
+    expect(JSON.parse(fetch.mock.calls[1]?.[1]?.body)).toEqual({ date: '2026-01-10', title: 'Formation' })
+    expect(fetch.mock.calls[2]?.[0]).toBe('https://api.test/api/v1/interns/4/pdf?type=certificate')
+  })
+})
