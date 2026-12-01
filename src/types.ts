@@ -435,6 +435,8 @@ export interface AppNotification {
   invoice_id?: number
   tool_id?: number
   tool_loan_id?: number
+  /** Badges qui expirent (`badge.expiring`). */
+  badge_template_id?: number | null
   /** Fiche concernée (mention dans un commentaire). */
   subject_type?: CommentableType
   subject_id?: number
@@ -2805,8 +2807,8 @@ export interface BadgeFilters {
   holder_id?: number
   project_id?: number
   client_id?: number
-  /** Un état, `active` (à imprimer, imprimé, remis) ou `all`. */
-  status?: BadgeStatus | 'active' | 'all'
+  /** Un état, `active` (à imprimer, imprimé, remis), `to_collect` (imprimé ou remis, personne partie) ou `all`. */
+  status?: BadgeStatus | 'active' | 'to_collect' | 'all'
   search?: string
   page?: number
   per_page?: number
@@ -2817,8 +2819,8 @@ export interface BadgeListMeta {
   last_page: number
   per_page: number
   total: number
-  /** Nombre de badges du modèle par état (avec `template_id`). */
-  counts: Partial<Record<BadgeStatus, number>> | null
+  /** Nombre de badges du modèle par état, et à récupérer (avec `template_id`). */
+  counts: Partial<Record<BadgeStatus | 'to_collect', number>> | null
 }
 
 export type BadgePdfFormat = 'card' | 'a4' | 'handover'
@@ -3052,7 +3054,7 @@ export interface ProfilePayload {
 
 export type Theme = 'system' | 'light' | 'dark'
 
-export type NotificationCategory = 'mentions' | 'tasks' | 'requests' | 'tech' | 'expenses' | 'stock' | 'contracts' | 'invoices' | 'fleet' | 'tools'
+export type NotificationCategory = 'mentions' | 'tasks' | 'requests' | 'tech' | 'expenses' | 'stock' | 'contracts' | 'invoices' | 'fleet' | 'tools' | 'badges'
 
 export interface UserPreferences {
   theme: Theme
@@ -3077,6 +3079,7 @@ export const NOTIFICATION_CATEGORIES: { value: NotificationCategory; label: stri
   { value: 'invoices', label: 'Factures à relancer' },
   { value: 'fleet', label: 'Parc automobile (papiers, entretiens)' },
   { value: 'tools', label: 'Outillage (prêts et retours)' },
+  { value: 'badges', label: 'Badges qui expirent' },
 ]
 
 /** Le thème sombre s'applique-t-il ? (`system` : selon l'appareil) */

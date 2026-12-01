@@ -969,6 +969,10 @@ export function createApiClient(options: ApiClientOptions) {
       async import(payload: { rows: BadgeHolderPayload[]; client_id?: number | null; on_duplicate?: 'skip' | 'update'; template_id?: number | null }): Promise<BadgeHolderImportResult> {
         return (await request<Wrapped<BadgeHolderImportResult>>('POST', 'badge-holders/import', payload)).data
       },
+      /** Fusionne le doublon `fromId` dans cette fiche (badges repris, champs vides complétés), puis le supprime. */
+      async merge(id: number, fromId: number): Promise<BadgeHolder> {
+        return (await request<Wrapped<BadgeHolder>>('POST', `badge-holders/${id}/merge`, { from_id: fromId })).data
+      },
       /** Photos en lot, nommées par matricule (`M-0042.jpg`) ou par « Prénom Nom ». */
       async photos(files: Array<{ file: Blob; filename: string }>): Promise<{ matched: Array<{ file: string; holder_id: number; name: string }>; unmatched: string[] }> {
         const form = new FormData()

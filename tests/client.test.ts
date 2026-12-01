@@ -572,6 +572,7 @@ describe('badges', () => {
     await api.badges.all({ template_id: 3, status: 'active' })
     await api.badgeHolders.import({ rows: [{ lastname: 'Diop' }], on_duplicate: 'update', template_id: 3 })
     await api.badgeHolders.list({ without_template_id: 3, search: 'Di' })
+    await api.badgeHolders.merge(7, 9)
 
     expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/badge-templates/3/assign')
     expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body)).toEqual({ holder_ids: [1, 2], valid_until: '2027-06-30' })
@@ -579,5 +580,7 @@ describe('badges', () => {
     expect(fetch.mock.calls[2]?.[0]).toBe('https://api.test/api/v1/badges?template_id=3&status=active')
     expect(fetch.mock.calls[3]?.[0]).toBe('https://api.test/api/v1/badge-holders/import')
     expect(fetch.mock.calls[4]?.[0]).toBe('https://api.test/api/v1/badge-holders?without_template_id=3&search=Di')
+    expect(fetch.mock.calls[5]?.[0]).toBe('https://api.test/api/v1/badge-holders/7/merge')
+    expect(JSON.parse(fetch.mock.calls[5]?.[1]?.body)).toEqual({ from_id: 9 })
   })
 })
