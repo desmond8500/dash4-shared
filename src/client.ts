@@ -39,6 +39,9 @@ import type {
   Intern,
   InternActivities,
   InternEvaluationSection,
+  SiteSurvey,
+  SiteSurveyFilters,
+  SiteSurveyPayload,
   InternActivity,
   InternActivityPayload,
   InternFilters,
@@ -439,6 +442,27 @@ export function createApiClient(options: ApiClientOptions) {
       },
     },
 
+    /**
+     * Visites de chantier (`site_surveys.*`), désignées par leur `uuid` : `save` crée ou remplace la carte
+     * (rejouable hors ligne), `quote` génère le devis.
+     */
+    siteSurveys: {
+      list(filters: SiteSurveyFilters = {}): Promise<SyncPaginated<SiteSurvey>> {
+        return request('GET', 'site-surveys', undefined, { ...filters })
+      },
+      async get(uuid: string): Promise<SiteSurvey> {
+        return (await request<Wrapped<SiteSurvey>>('GET', `site-surveys/${uuid}`)).data
+      },
+      async save(uuid: string, payload: SiteSurveyPayload): Promise<SiteSurvey> {
+        return (await request<Wrapped<SiteSurvey>>('PUT', `site-surveys/${uuid}`, payload)).data
+      },
+      async remove(uuid: string): Promise<void> {
+        await request('DELETE', `site-surveys/${uuid}`)
+      },
+      quote(uuid: string): Promise<{ data: SiteSurvey; quote: { id: number; number: string }; message: string }> {
+        return request('POST', `site-surveys/${uuid}/quote`)
+      },
+    },
     clientRequests: {
       list(filters: ClientRequestFilters = {}): Promise<SyncPaginated<ClientRequest>> {
         return request('GET', 'client-requests', undefined, { ...filters })

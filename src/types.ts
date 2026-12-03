@@ -3757,3 +3757,70 @@ export interface InternActivities {
   journals: Array<{ id: number; title: string; type: Labelled<string>; date: string | null; project: { id: number; name: string } | null }>
   projects: Array<{ id: number; name: string }>
 }
+
+/** Nœud de la carte d'une visite de chantier. `parent_id` nul : branche partant du centre (le titre de la visite). */
+export interface SiteSurveyNode {
+  id: string
+  parent_id: string | null
+  label: string
+  notes: string | null
+  /** Article du catalogue : le nœud devient une ligne du devis. */
+  article_id: number | null
+  /** Renvoyé par l'API (désignation, référence, unité ; jamais de prix). */
+  article?: { id: number; designation: string; reference: string | null; unit: string | null } | null
+  /** Quantité : le nœud devient une ligne du devis (1 par défaut avec un article). */
+  quantity: number | null
+  unit: string | null
+  color: string | null
+  position: number
+}
+
+export interface SiteSurveyProspect {
+  name: string | null
+  contact_name: string | null
+  phone: string | null
+  email: string | null
+}
+
+/** Visite de chantier : carte des besoins du client, d'où l'on génère un devis. */
+export interface SiteSurvey {
+  id: number
+  uuid: string
+  title: string
+  client_id: number | null
+  client?: { id: number; name: string } | null
+  project_id: number | null
+  project?: { id: number; name: string } | null
+  /** Client pas encore enregistré : sa fiche est créée avec le devis. */
+  prospect: SiteSurveyProspect
+  address: string | null
+  visited_at: string | null
+  notes: string | null
+  nodes: SiteSurveyNode[]
+  /** Augmente à chaque enregistrement. */
+  revision: number
+  quote_id: number | null
+  quote?: { id: number; number: string } | null
+  created_by: number | null
+  creator?: UserRef | null
+  created_at: string | null
+  updated_at: string | null
+  deleted_at: string | null
+}
+
+/** Carte entière envoyée à `PUT site-surveys/{uuid}` (création ou remplacement). */
+export interface SiteSurveyPayload {
+  title: string
+  client_id?: number | null
+  project_id?: number | null
+  prospect?: Partial<SiteSurveyProspect> | null
+  address?: string | null
+  visited_at?: string | null
+  notes?: string | null
+  nodes: Omit<SiteSurveyNode, 'article'>[]
+}
+
+export interface SiteSurveyFilters extends SyncFilters {
+  search?: string
+  client_id?: number
+}
