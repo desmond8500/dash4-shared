@@ -44,3 +44,52 @@ export function quotePurchasePlan(quote: Pick<Quote, 'sections'>, purchases: Pic
 export function quotePurchaseLines(plan: QuotePurchaseSection[]): QuotePurchasePayload['lines'] {
   return plan.flatMap((s) => s.rows.filter((r) => r.selected && r.quantity > 0).map((r) => ({ quote_line_id: r.line.id, quantity: round(r.quantity) })))
 }
+
+/** Ligne du devis sans fournisseur : non commandée, signalée. */
+export interface QuotePurchaseMissing {
+  line: QuoteLine
+  sectionTitle: string
+  reason: 'no_article' | 'no_provider'
+  label: string
+}
+
+export interface QuotePurchaseProviderGroup {
+  provider: { id: number; name: string }
+  rows: QuotePurchaseRow[]
+}
+
+const MISSING_LABELS: Record<QuotePurchaseMissing['reason'], string> = {
+  no_article: 'non liée au stock',
+  no_provider: 'article sans fournisseur',
+}
+
+/**
+ * Lignes à commander réparties par fournisseur de l'article (fournisseurs par ordre alphabétique),
+ * sans les forfaits ; les lignes sans fournisseur sont mises à part pour être signalées.
+ */
+export function quotePurchaseByProvider(
+  quote: Pick<Quote, 'sections'>,
+  purchases: Pick<QuotePurchases, 'ordered' | 'providers'>,
+): { groups: QuotePurchaseProviderGroup[]; missing: QuotePurchaseMissing[] } {
+  const groups = new Map<number, QuotePurchaseProviderGroup>()
+  const missing: QuotePurchaseMissing[] = []
+  for (const section of quotePurchasePlan(quote, purchases)) {
+    for (const row of section.rows) {
+      const info = purchases.providers[String(row.line.id)]
+      if (info?.provider) {
+        const group = groups.get(info.provider.id) ?? { provider: info.provider, rows: [] }
+        group.rows.push(row)
+        groups.set(info.provider.id, group)
+      } else {
+        const reason = info?.missing ?? 'no_article'
+        missing.push({ line: row.line, sectionTitle: section.title, reason, label: MISSING_LABELS[reason] })
+      }
+    }
+  }
+  return { groups: [...groups.values()].sort((a, b) => a.provider.name.localeCompare(b.provider.name, 'fr')), missing }
+}
+
+/** Lignes cochées des groupes de fournisseurs, avec une quantité positive. */
+export function quotePurchaseProviderLines(groups: QuotePurchaseProviderGroup[]): QuotePurchasePayload['lines'] {
+  return quotePurchaseLines(groups.map((g) => ({ sectionId: g.provider.id, title: g.provider.name, rows: g.rows })))
+}

@@ -1591,6 +1591,14 @@ export function createApiClient(options: ApiClientOptions) {
       async toPurchase(id: number, payload: QuotePurchasePayload): Promise<Purchase> {
         return (await request<Wrapped<Purchase>>('POST', `quotes/${id}/purchases`, payload)).data
       },
+      /**
+       * Commande des lignes du devis réparties par fournisseur de l'article : un achat en brouillon par fournisseur
+       * (complété s'il reprend déjà ce devis). Forfaits et lignes sans fournisseur refusés.
+       */
+      async toPurchases(id: number, lines: QuotePurchasePayload['lines']): Promise<{ purchases: Purchase[]; created: number }> {
+        const res = await request<{ data: Purchase[]; meta: { created: number } }>('POST', `quotes/${id}/purchases`, { lines })
+        return { purchases: res.data, created: res.meta?.created ?? 0 }
+      },
       /** Crée les appareils du chantier du projet depuis les lignes du devis (seul le reste de chaque ligne). */
       async toSite(id: number, payload: QuoteSitePayload): Promise<{ site: Site; created: number }> {
         const res = await request<Wrapped<Site> & { meta: { created: number } }>('POST', `quotes/${id}/site-equipment`, payload)

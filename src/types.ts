@@ -1553,6 +1553,11 @@ export interface Purchase {
 export interface QuotePurchases {
   /** Clé : id de la ligne du devis. */
   ordered: Record<string, number>
+  /**
+   * Fournisseur de chaque ligne à commander (hors forfaits), clé : id de la ligne du devis.
+   * Sinon ce qui manque : `no_article` (ligne non liée au stock), `no_provider` (article sans fournisseur).
+   */
+  providers: Record<string, { provider: { id: number; name: string } | null; missing: 'no_article' | 'no_provider' | null }>
   purchases: Array<{
     id: number
     number: string
@@ -1564,7 +1569,10 @@ export interface QuotePurchases {
   }>
 }
 
-/** Commander des lignes d'un devis : dans un achat en brouillon (`purchase_id`) ou un nouvel achat (`provider_id`). */
+/**
+ * Commander des lignes d'un devis : dans un achat en brouillon (`purchase_id`), un nouvel achat (`provider_id`),
+ * ou, sans l'un ni l'autre, réparties par fournisseur (voir `quotes.toPurchases`).
+ */
 export interface QuotePurchasePayload {
   purchase_id?: number
   provider_id?: number

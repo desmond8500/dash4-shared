@@ -628,4 +628,15 @@ describe('commande depuis un devis', () => {
     expect(fetch.mock.calls[1]?.[1]?.method).toBe('POST')
     expect(JSON.parse(fetch.mock.calls[1]?.[1]?.body)).toEqual({ provider_id: 4, lines: [{ quote_line_id: 7, quantity: 1 }] })
   })
+
+  it('répartit la commande par fournisseur', async () => {
+    const fetch = vi.fn().mockResolvedValue(jsonResponse(201, { data: [{ id: 1 }, { id: 2 }], meta: { created: 2 } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+
+    const { purchases, created } = await api.quotes.toPurchases(3, [{ quote_line_id: 7, quantity: 1 }])
+
+    expect(purchases).toHaveLength(2)
+    expect(created).toBe(2)
+    expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body)).toEqual({ lines: [{ quote_line_id: 7, quantity: 1 }] })
+  })
 })
