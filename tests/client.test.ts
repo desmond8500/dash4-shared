@@ -611,3 +611,21 @@ describe('stagiaires', () => {
     expect(fetch.mock.calls[1]?.[0]).toBe('https://api.test/api/v1/interns/4/pdf?type=evaluation')
   })
 })
+
+describe('commande depuis un devis', () => {
+  it('lit les quantités commandées et ajoute des lignes à un achat', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, { data: { ordered: { '7': 2 }, purchases: [] } }))
+      .mockResolvedValueOnce(jsonResponse(201, { data: { id: 9, number: 'BC-2026-0009' } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+
+    expect((await api.quotes.purchases(3)).ordered['7']).toBe(2)
+    const purchase = await api.quotes.toPurchase(3, { provider_id: 4, lines: [{ quote_line_id: 7, quantity: 1 }] })
+
+    expect(purchase.id).toBe(9)
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/quotes/3/purchases')
+    expect(fetch.mock.calls[1]?.[1]?.method).toBe('POST')
+    expect(JSON.parse(fetch.mock.calls[1]?.[1]?.body)).toEqual({ provider_id: 4, lines: [{ quote_line_id: 7, quantity: 1 }] })
+  })
+})

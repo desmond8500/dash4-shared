@@ -109,6 +109,8 @@ import type {
   Provider,
   ProviderPayload,
   Purchase,
+  QuotePurchases,
+  QuotePurchasePayload,
   PurchaseFilters,
   PurchaseLinePayload,
   PurchasePayload,
@@ -1580,6 +1582,14 @@ export function createApiClient(options: ApiClientOptions) {
       /** Retire un devis du devis groupé ; renvoie le devis groupé à jour. */
       async removeGrouped(groupId: number, quoteId: number): Promise<Quote> {
         return (await request<Wrapped<Quote>>('DELETE', `quotes/${groupId}/grouped-quotes/${quoteId}`)).data
+      },
+      /** Quantités déjà commandées par ligne du devis, et achats qui en reprennent des lignes. */
+      async purchases(id: number): Promise<QuotePurchases> {
+        return (await request<Wrapped<QuotePurchases>>('GET', `quotes/${id}/purchases`)).data
+      },
+      /** Commande des lignes du devis : ajoutées à un achat en brouillon, ou dans un nouvel achat chez un fournisseur. */
+      async toPurchase(id: number, payload: QuotePurchasePayload): Promise<Purchase> {
+        return (await request<Wrapped<Purchase>>('POST', `quotes/${id}/purchases`, payload)).data
       },
       /** Crée les appareils du chantier du projet depuis les lignes du devis (seul le reste de chaque ligne). */
       async toSite(id: number, payload: QuoteSitePayload): Promise<{ site: Site; created: number }> {

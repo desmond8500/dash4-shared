@@ -1499,6 +1499,8 @@ export interface PurchaseLine {
   id: number
   position: number
   article_id: number | null
+  /** Ligne de devis d'où vient la ligne (commande depuis un devis). */
+  quote_line_id: number | null
   article: { id: number; designation: string; quantity: number } | null
   designation: string
   reference: string | null
@@ -1531,6 +1533,8 @@ export interface Purchase {
   total?: number
   notes: string | null
   lines?: PurchaseLine[]
+  /** Devis d'où viennent des lignes (avec les lignes). */
+  quotes?: Array<{ id: number; number: string; title: string }>
   receptions?: Array<{
     id: number
     received_at: string | null
@@ -1543,6 +1547,29 @@ export interface Purchase {
   created_at: string | null
   updated_at: string | null
   deleted_at: string | null
+}
+
+/** Achats d'un devis : quantité déjà commandée par ligne (hors achats annulés) et achats concernés. */
+export interface QuotePurchases {
+  /** Clé : id de la ligne du devis. */
+  ordered: Record<string, number>
+  purchases: Array<{
+    id: number
+    number: string
+    title: string | null
+    status: Labelled<PurchaseStatus>
+    provider: { id: number; name: string } | null
+    /** Brouillon modifiable : on peut y ajouter des lignes. */
+    can_edit: boolean
+  }>
+}
+
+/** Commander des lignes d'un devis : dans un achat en brouillon (`purchase_id`) ou un nouvel achat (`provider_id`). */
+export interface QuotePurchasePayload {
+  purchase_id?: number
+  provider_id?: number
+  title?: string | null
+  lines: Array<{ quote_line_id: number; quantity: number }>
 }
 
 export interface PurchaseFilters extends SyncFilters {
