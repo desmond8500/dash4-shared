@@ -1970,6 +1970,10 @@ export function createApiClient(options: ApiClientOptions) {
       async cancel(id: number): Promise<Purchase> {
         return (await request<Wrapped<Purchase>>('POST', `purchases/${id}/cancel`)).data
       },
+      /** Fusionne dans cet achat d'autres brouillons du même fournisseur (mis à la corbeille ensuite). */
+      async merge(id: number, ids: number[]): Promise<Purchase> {
+        return (await request<Wrapped<Purchase>>('POST', `purchases/${id}/merge`, { ids })).data
+      },
       async receive(id: number, payload: PurchaseReceivePayload = {}): Promise<Purchase> {
         return (await request<Wrapped<Purchase>>('POST', `purchases/${id}/receive`, payload)).data
       },
