@@ -1003,6 +1003,8 @@ export interface DeliveryNoteLine {
   reference: string | null
   unit: string | null
   quantity: number
+  /** Sort du stock neuf (par défaut) ou du stock d'occasion. */
+  condition?: StockCondition
 }
 
 export interface DeliveryNote {
@@ -1362,6 +1364,8 @@ export interface Provider {
 export type ProviderPayload = Partial<Omit<Provider, 'id' | 'articles_count' | 'purchases_count' | 'logo_url' | 'can' | 'updated_at' | 'deleted_at'>> & { name?: string }
 
 export type StockMovementType = 'in' | 'out' | 'inventory' | 'purchase' | 'delivery'
+/** Stock neuf, ou d'occasion (déposé d'un chantier, retourné, récupéré). */
+export type StockCondition = 'new' | 'used'
 
 export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
   in: 'Entrée',
@@ -1377,6 +1381,8 @@ export interface StockMovement {
   article_id: number
   article?: { id: number; designation: string; reference: string | null; unit: string | null } | null
   type: Labelled<StockMovementType>
+  /** Stock concerné : neuf ou occasion. */
+  condition: Labelled<StockCondition>
   /** Positif : entrée ; négatif : sortie. */
   quantity: number
   quantity_after: number
@@ -1404,6 +1410,8 @@ export interface Article {
   provider_id: number | null
   provider?: { id: number; name: string } | null
   quantity: number
+  /** Stock d'occasion, à part du neuf : ni seuil ni achat. */
+  used_quantity: number
   min_quantity: number | null
   is_low: boolean
   storage_location_id: number | null
@@ -1441,6 +1449,8 @@ export interface ArticleFilters extends SyncFilters {
   /** Plusieurs catégories séparées par des virgules. */
   category?: string
   low?: boolean
+  /** Seulement les articles qui ont du stock d'occasion. */
+  used?: boolean
   /** Seulement les articles sans photo. */
   without_image?: boolean
   /** `all` : actifs et inactifs. */
@@ -1480,6 +1490,8 @@ export interface StockMovementPayload {
   type: 'in' | 'out' | 'inventory'
   /** Inventaire : la quantité comptée. */
   quantity: number
+  /** Stock concerné ; neuf par défaut. */
+  condition?: StockCondition
   reason?: string | null
   project_id?: number | null
   moved_at?: string

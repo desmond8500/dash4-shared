@@ -663,3 +663,20 @@ describe('articles du stock', () => {
     expect(fetch.mock.calls[0]?.[0]).toContain('without_image=1')
   })
 })
+
+describe("stock d'occasion", () => {
+  it("envoie l'état d'un mouvement et filtre le journal par état", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(201, { data: { id: 3, quantity: 4, used_quantity: 2 } }))
+      .mockResolvedValueOnce(jsonResponse(200, { data: [], meta: {} }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+
+    const article = await api.articles.move(3, { type: 'in', quantity: 2, condition: 'used' })
+    await api.articles.movements({ article_id: 3, condition: 'used' })
+
+    expect(article.used_quantity).toBe(2)
+    expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body)).toEqual({ type: 'in', quantity: 2, condition: 'used' })
+    expect(fetch.mock.calls[1]?.[0]).toContain('condition=used')
+  })
+})
