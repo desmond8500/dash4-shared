@@ -1441,8 +1441,12 @@ export interface ArticleFilters extends SyncFilters {
   /** Plusieurs catégories séparées par des virgules. */
   category?: string
   low?: boolean
+  /** Seulement les articles sans photo. */
+  without_image?: boolean
   /** `all` : actifs et inactifs. */
   active?: boolean | 'all'
+  /** Ordre : désignation (par défaut), `recent` (dernier ajouté d'abord), `oldest` (premier ajouté d'abord). */
+  sort?: 'designation' | 'recent' | 'oldest'
 }
 
 export interface ArticlePayload {

@@ -651,3 +651,15 @@ describe('achats', () => {
     expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body)).toEqual({ ids: [6, 7] })
   })
 })
+
+describe('articles du stock', () => {
+  it('trie par date d\'ajout et filtre les articles sans photo', async () => {
+    const fetch = vi.fn().mockResolvedValue(jsonResponse(200, { data: [], meta: { server_time: 'x' } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+
+    await api.articles.list({ sort: 'recent', without_image: true })
+
+    expect(fetch.mock.calls[0]?.[0]).toContain('sort=recent')
+    expect(fetch.mock.calls[0]?.[0]).toContain('without_image=1')
+  })
+})
