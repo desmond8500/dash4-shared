@@ -1610,12 +1610,14 @@ export function createApiClient(options: ApiClientOptions) {
        * `neutral` : version neutre ou non pour ce téléchargement ; sans valeur, le réglage du devis.
        * `tracking` : avec (par défaut) ou sans la feuille de suivi « Déposé / Payé » en fin de document.
        * `proposal` : la proposition technique à la suite du devis, dans le même PDF.
+       * `withoutTotal` : sans le tableau des totaux (total HT, taxe, total général) ni la feuille de suivi.
        */
-      pdf(id: number, neutral?: boolean, tracking?: boolean, proposal?: boolean): Promise<Blob> {
+      pdf(id: number, neutral?: boolean, tracking?: boolean, proposal?: boolean, withoutTotal?: boolean): Promise<Blob> {
         const params = new URLSearchParams()
         if (neutral !== undefined) params.set('neutral', neutral ? '1' : '0')
         if (tracking !== undefined) params.set('tracking', tracking ? '1' : '0')
         if (proposal) params.set('proposal', '1')
+        if (withoutTotal) params.set('without_total', '1')
         const query = params.toString()
         return requestBlob(`quotes/${id}/pdf${query ? `?${query}` : ''}`)
       },
@@ -1796,9 +1798,18 @@ export function createApiClient(options: ApiClientOptions) {
       async removePayment(paymentId: number): Promise<Invoice> {
         return (await request<Wrapped<Invoice>>('DELETE', `invoice-payments/${paymentId}`)).data
       },
-      /** PDF de la facture ; `tracking` : avec (par défaut) ou sans la feuille de suivi « Déposé / Payé ». */
-      pdf(id: number, tracking?: boolean): Promise<Blob> {
-        return requestBlob(`invoices/${id}/pdf${tracking === undefined ? '' : `?tracking=${tracking ? 1 : 0}`}`)
+      /**
+       * PDF de la facture ; `tracking` : avec (par défaut) ou sans la feuille de suivi « Déposé / Payé ».
+       * `options.withoutTotal` : sans le tableau des totaux (total général, reste à payer) ni la feuille de suivi ;
+       * `options.proposal` : la proposition technique du devis facturé à la suite.
+       */
+      pdf(id: number, tracking?: boolean, options: { withoutTotal?: boolean; proposal?: boolean } = {}): Promise<Blob> {
+        const params = new URLSearchParams()
+        if (tracking !== undefined) params.set('tracking', tracking ? '1' : '0')
+        if (options.proposal) params.set('proposal', '1')
+        if (options.withoutTotal) params.set('without_total', '1')
+        const query = params.toString()
+        return requestBlob(`invoices/${id}/pdf${query ? `?${query}` : ''}`)
       },
       async emailDraft(id: number): Promise<QuoteEmailDraft> {
         return (await request<Wrapped<QuoteEmailDraft>>('GET', `invoices/${id}/email-draft`)).data

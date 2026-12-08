@@ -263,6 +263,8 @@ describe('client API', () => {
     await api.quotes.pdf(3, undefined, false, true)
     await api.invoices.pdf(5, false)
     await api.invoices.pdf(5)
+    await api.quotes.pdf(3, undefined, undefined, true, true)
+    await api.invoices.pdf(5, false, { proposal: true, withoutTotal: true })
 
     expect(fetch.mock.calls.map((c) => c[0])).toEqual([
       'https://api.test/api/v1/quotes/3/pdf?tracking=0',
@@ -270,6 +272,8 @@ describe('client API', () => {
       'https://api.test/api/v1/quotes/3/pdf?tracking=0&proposal=1',
       'https://api.test/api/v1/invoices/5/pdf?tracking=0',
       'https://api.test/api/v1/invoices/5/pdf',
+      'https://api.test/api/v1/quotes/3/pdf?proposal=1&without_total=1',
+      'https://api.test/api/v1/invoices/5/pdf?tracking=0&proposal=1&without_total=1',
     ])
   })
 
