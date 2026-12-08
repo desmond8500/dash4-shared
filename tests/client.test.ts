@@ -679,4 +679,16 @@ describe("stock d'occasion", () => {
     expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body)).toEqual({ type: 'in', quantity: 2, condition: 'used' })
     expect(fetch.mock.calls[1]?.[0]).toContain('condition=used')
   })
+
+  it("télécharge l'image d'un article pour la retoucher", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response('PNG', { status: 200, headers: { 'Content-Type': 'image/png' } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+
+    const blob = await api.articles.image(42)
+
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/articles/42/image')
+    expect(fetch.mock.calls[0]?.[1]?.method).toBe('GET')
+    expect(blob.type).toBe('image/png')
+    expect(await blob.text()).toBe('PNG')
+  })
 })

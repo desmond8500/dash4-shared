@@ -1926,6 +1926,10 @@ export function createApiClient(options: ApiClientOptions) {
       async removeImage(id: number): Promise<Article> {
         return (await request<Wrapped<Article>>('DELETE', `articles/${id}/image`)).data
       },
+      /** Fichier de l'image de l'article (pour la retoucher dans l'éditeur d'image). */
+      image(id: number): Promise<Blob> {
+        return requestBlob(`articles/${id}/image`)
+      },
       async setDependencies(id: number, items: Array<{ article_id: number; quantity: number }>): Promise<Article> {
         return (await request<Wrapped<Article>>('PUT', `articles/${id}/dependencies`, { items })).data
       },
