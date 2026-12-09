@@ -697,7 +697,7 @@ describe("stock d'occasion", () => {
   })
 
   it('envoie et retire la photo principale d\'un projet', async () => {
-    const fetch = vi.fn().mockResolvedValue(jsonResponse(200, { data: { id: 3, photo_url: 'https://api.test/storage/projects/photos/a.jpg' } }))
+    const fetch = vi.fn().mockImplementation(async () => jsonResponse(200, { data: { id: 3, photo_url: 'https://api.test/storage/projects/photos/a.jpg' } }))
     const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
 
     const project = await api.photos.upload('projects', 3, new Blob(['x'], { type: 'image/jpeg' }), 'chantier.jpg')
