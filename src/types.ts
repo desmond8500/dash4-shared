@@ -539,6 +539,8 @@ export interface Project {
   latitude: number | null
   longitude: number | null
   logo_url: string | null
+  /** Photo principale du chantier (`POST projects/{id}/photo`, si `can_update`). */
+  photo_url: string | null
   is_favorite: boolean
   notes_count?: number
   links_count?: number

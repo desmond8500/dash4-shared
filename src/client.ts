@@ -209,6 +209,10 @@ import type {
 } from './types.js'
 
 /** Où stocker le jeton : localStorage sur le web, stockage sécurisé sur mobile. */
+/** Fiches qui ont une photo principale. */
+export type PhotoRecordType = 'vehicles' | 'tools' | 'projects'
+type PhotoRecord<T extends PhotoRecordType> = T extends 'vehicles' ? Vehicle : T extends 'tools' ? Tool : Project
+
 export interface TokenStorage {
   get(): string | null | Promise<string | null>
   set(token: string | null): void | Promise<void>
@@ -1055,15 +1059,15 @@ export function createApiClient(options: ApiClientOptions) {
     },
 
     /** Contrats de maintenance (`contracts.*`) et forfaits. */
-    /** Photo principale d'un véhicule ou d'un outil (les autres photos sont des documents image de la fiche). */
+    /** Photo principale d'un véhicule, d'un outil ou d'un projet (les autres photos sont des documents image de la fiche). */
     photos: {
-      async upload<T extends 'vehicles' | 'tools'>(type: T, id: number, file: Blob, filename: string): Promise<T extends 'vehicles' ? Vehicle : Tool> {
+      async upload<T extends PhotoRecordType>(type: T, id: number, file: Blob, filename: string): Promise<PhotoRecord<T>> {
         const form = new FormData()
         form.append('photo', file, filename)
-        return (await request<Wrapped<T extends 'vehicles' ? Vehicle : Tool>>('POST', `${type}/${id}/photo`, form)).data
+        return (await request<Wrapped<PhotoRecord<T>>>('POST', `${type}/${id}/photo`, form)).data
       },
-      async remove<T extends 'vehicles' | 'tools'>(type: T, id: number): Promise<T extends 'vehicles' ? Vehicle : Tool> {
-        return (await request<Wrapped<T extends 'vehicles' ? Vehicle : Tool>>('DELETE', `${type}/${id}/photo`)).data
+      async remove<T extends PhotoRecordType>(type: T, id: number): Promise<PhotoRecord<T>> {
+        return (await request<Wrapped<PhotoRecord<T>>>('DELETE', `${type}/${id}/photo`)).data
       },
     },
 

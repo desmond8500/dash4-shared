@@ -695,4 +695,18 @@ describe("stock d'occasion", () => {
     expect(blob.type).toBe('image/png')
     expect(await blob.text()).toBe('PNG')
   })
+
+  it('envoie et retire la photo principale d\'un projet', async () => {
+    const fetch = vi.fn().mockResolvedValue(jsonResponse(200, { data: { id: 3, photo_url: 'https://api.test/storage/projects/photos/a.jpg' } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+
+    const project = await api.photos.upload('projects', 3, new Blob(['x'], { type: 'image/jpeg' }), 'chantier.jpg')
+    expect(project.photo_url).toContain('projects/photos')
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/projects/3/photo')
+    expect(fetch.mock.calls[0]?.[1]?.method).toBe('POST')
+    expect((fetch.mock.calls[0]?.[1]?.body as FormData).get('photo')).toBeInstanceOf(Blob)
+
+    await api.photos.remove('projects', 3)
+    expect(fetch.mock.calls[1]?.[1]?.method).toBe('DELETE')
+  })
 })
