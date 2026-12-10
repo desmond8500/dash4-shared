@@ -763,6 +763,8 @@ export interface QuoteLineArticle {
   designation: string
   reference: string | null
   image_url: string | null
+  /** Marge autour de la photo, en % de son cadre (0 à 30) : voir `imagePaddingStyle`. */
+  image_padding?: number
   quantity: number
   unit: string | null
   /** Article retiré du stock depuis. */
@@ -1423,6 +1425,8 @@ export interface Article {
   location: string | null
   weight: number | null
   image_url: string | null
+  /** Marge autour de la photo, en % de son cadre (0 à 30) : voir `imagePaddingStyle`. */
+  image_padding: number
   is_active: boolean
   /** `prices.view` : coût × coefficient. */
   unit_price?: number
@@ -1482,6 +1486,8 @@ export interface ArticlePayload {
   /** Icône sur les plans (ses équipements la prennent). */
   plan_icon_id?: number | null
   weight?: number | null
+  /** Marge autour de la photo, en % de son cadre (0 à 30). */
+  image_padding?: number
   is_active?: boolean
   /** À la création : enregistrée comme un inventaire. */
   initial_quantity?: number | null
