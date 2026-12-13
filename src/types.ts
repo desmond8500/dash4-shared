@@ -2454,6 +2454,8 @@ export interface ProgressEntry {
   date: string | null
   percent: number
   note: string | null
+  /** « equipment » : calculé depuis l'état des équipements ; null : saisi. */
+  source?: 'equipment' | null
   creator: UserRef | null
 }
 
@@ -2468,6 +2470,8 @@ export interface InstalledSystem {
   position: number
   /** Pourcentage du relevé le plus récent. */
   progress: number
+  /** Avancement calculé depuis l'état des équipements (désactivable). */
+  auto_progress?: boolean
   progress_entries?: ProgressEntry[]
   equipment?: Equipment[]
   updated_at: string | null
@@ -2479,6 +2483,7 @@ export interface InstalledSystemPayload {
   name?: string | null
   description?: string | null
   position?: number
+  auto_progress?: boolean
 }
 
 /** Chantier complet d'un projet. */
