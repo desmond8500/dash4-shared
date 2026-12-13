@@ -479,7 +479,7 @@ export interface RecordContact {
   created_at: string | null
 }
 
-export type AttachableType = 'clients' | 'projects' | 'quotes' | 'invoices' | 'articles' | 'brands' | 'providers' | 'purchases' | 'expenses' | 'tasks' | 'client-requests' | 'journals' | 'journal-sections' | 'tech-shares' | 'comments' | 'buildings' | 'installed-systems' | 'equipment' | 'reception-reports' | 'sheets' | 'contracts' | 'messages' | 'vehicles' | 'vehicle-papers' | 'tools'
+export type AttachableType = 'clients' | 'projects' | 'quotes' | 'invoices' | 'articles' | 'brands' | 'providers' | 'purchases' | 'expenses' | 'tasks' | 'client-requests' | 'journals' | 'journal-sections' | 'tech-shares' | 'comments' | 'buildings' | 'installed-systems' | 'equipment' | 'reception-reports' | 'sheets' | 'contracts' | 'messages' | 'vehicles' | 'vehicle-papers' | 'tools' | 'systems'
 
 export interface Note {
   id: number
@@ -2464,7 +2464,9 @@ export interface InstalledSystem {
   project_id: number
   building_id: number | null
   system_id: number | null
-  system?: { id: number; name: string; icon: string | null } | null
+  system?: { id: number; name: string; icon: string | null; documents_count?: number } | null
+  /** Documents propres à ce système sur ce chantier. */
+  documents_count?: number
   name: string
   description: string | null
   position: number
@@ -2504,6 +2506,8 @@ export interface SiteSystem {
   name: string
   icon: string | null
   description: string | null
+  /** Documents de référence (fiches techniques, schémas types), joints au catalogue. */
+  documents_count?: number
 }
 
 export interface PlacePayload {
