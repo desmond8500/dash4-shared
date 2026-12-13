@@ -210,6 +210,9 @@ import type {
   NearbyPlace,
   StorageLocationDetail,
   StorageLocationPayload,
+  RackPayload,
+  RackItemPayload,
+  RackItemType,
 } from './types.js'
 
 /** Où stocker le jeton : localStorage sur le web, stockage sécurisé sur mobile. */
@@ -618,6 +621,29 @@ export function createApiClient(options: ApiClientOptions) {
       },
       async removeRoom(id: number): Promise<Site> {
         return (await request<Wrapped<Site>>('DELETE', `rooms/${id}`)).data
+      },
+      /** Baies (racks) : chaque modification renvoie le chantier complet. */
+      async addRack(projectId: number, payload: RackPayload & { name: string }): Promise<Site> {
+        return (await request<Wrapped<Site>>('POST', `projects/${projectId}/racks`, payload)).data
+      },
+      async updateRack(id: number, payload: RackPayload): Promise<Site> {
+        return (await request<Wrapped<Site>>('PATCH', `racks/${id}`, payload)).data
+      },
+      async removeRack(id: number): Promise<Site> {
+        return (await request<Wrapped<Site>>('DELETE', `racks/${id}`)).data
+      },
+      async addRackItem(rackId: number, payload: RackItemPayload & { type: RackItemType; position_u: number }): Promise<Site> {
+        return (await request<Wrapped<Site>>('POST', `racks/${rackId}/items`, payload)).data
+      },
+      async updateRackItem(id: number, payload: RackItemPayload): Promise<Site> {
+        return (await request<Wrapped<Site>>('PATCH', `rack-items/${id}`, payload)).data
+      },
+      async removeRackItem(id: number): Promise<Site> {
+        return (await request<Wrapped<Site>>('DELETE', `rack-items/${id}`)).data
+      },
+      /** Schéma de la baie en PDF (face avant, et arrière si équipée). */
+      rackPdf(id: number): Promise<Blob> {
+        return requestBlob(`racks/${id}/pdf`)
       },
       async addSystem(projectId: number, payload: InstalledSystemPayload): Promise<Site> {
         return (await request<Wrapped<Site>>('POST', `projects/${projectId}/installed-systems`, payload)).data

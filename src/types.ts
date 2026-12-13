@@ -2493,6 +2493,8 @@ export interface Site {
   project: { id: number; name: string }
   buildings: SiteBuilding[]
   systems: InstalledSystem[]
+  /** Baies (racks) du chantier. */
+  racks?: Rack[]
   /** Moyenne des systèmes. */
   progress: number
   equipment_count: number
@@ -3950,4 +3952,59 @@ export interface NearbyPlace {
   longitude: number | null
   count: number
   items: NearbyPlaceItem[]
+}
+
+/** Élément d'une baie : position = unité la plus basse occupée (1 en bas). */
+export interface RackItem {
+  id: number
+  client_uuid: string | null
+  type: RackItemType
+  label: string | null
+  position_u: number
+  height_u: number
+  face: RackFace
+  color: string | null
+  notes: string | null
+  equipment_id: number | null
+}
+
+export type RackFace = 'front' | 'rear'
+
+export type RackItemType =
+  | 'patch_panel' | 'cable_manager' | 'switch' | 'router' | 'firewall' | 'load_balancer' | 'server' | 'nvr' | 'nas'
+  | 'storage' | 'tape' | 'kvm' | 'monitor' | 'shelf' | 'ups' | 'pdu' | 'blank' | 'other'
+
+/** Baie (rack) d'un chantier. */
+export interface Rack {
+  id: number
+  name: string
+  height_u: number
+  depth_mm: number | null
+  level_id: number | null
+  room_id: number | null
+  description: string | null
+  position: number
+  items: RackItem[]
+  updated_at: string | null
+}
+
+export interface RackPayload {
+  name?: string
+  height_u?: number
+  depth_mm?: number | null
+  level_id?: number | null
+  room_id?: number | null
+  description?: string | null
+}
+
+export interface RackItemPayload {
+  client_uuid?: string | null
+  type?: RackItemType
+  label?: string | null
+  position_u?: number
+  height_u?: number
+  face?: RackFace
+  color?: string | null
+  notes?: string | null
+  equipment_id?: number | null
 }
