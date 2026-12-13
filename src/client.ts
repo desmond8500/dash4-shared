@@ -207,6 +207,8 @@ import type {
   ScanFilters,
   ScanMeta,
   NearbyPlace,
+  StorageLocationDetail,
+  StorageLocationPayload,
 } from './types.js'
 
 /** Où stocker le jeton : localStorage sur le web, stockage sécurisé sur mobile. */
@@ -1352,17 +1354,18 @@ export function createApiClient(options: ApiClientOptions) {
     },
 
     storageLocations: {
+      /** Dans l'ordre de l'arbre (chaque parent suivi de ses sous-emplacements). */
       async list(all = false): Promise<StorageLocation[]> {
         return (await request<Wrapped<StorageLocation[]>>('GET', 'storage-locations', undefined, all ? { all: 1 } : undefined)).data
       },
-      async get(id: number): Promise<StorageLocation> {
-        return (await request<Wrapped<StorageLocation>>('GET', `storage-locations/${id}`)).data
+      async get(id: number): Promise<StorageLocationDetail> {
+        return (await request<Wrapped<StorageLocationDetail>>('GET', `storage-locations/${id}`)).data
       },
-      async create(payload: { name: string; code?: string | null; description?: string | null }): Promise<StorageLocation> {
-        return (await request<Wrapped<StorageLocation>>('POST', 'storage-locations', payload)).data
+      async create(payload: StorageLocationPayload & { name: string }): Promise<StorageLocationDetail> {
+        return (await request<Wrapped<StorageLocationDetail>>('POST', 'storage-locations', payload)).data
       },
-      async update(id: number, payload: { name?: string; code?: string | null; description?: string | null; is_active?: boolean }): Promise<StorageLocation> {
-        return (await request<Wrapped<StorageLocation>>('PATCH', `storage-locations/${id}`, payload)).data
+      async update(id: number, payload: StorageLocationPayload): Promise<StorageLocationDetail> {
+        return (await request<Wrapped<StorageLocationDetail>>('PATCH', `storage-locations/${id}`, payload)).data
       },
       async remove(id: number): Promise<void> {
         await request('DELETE', `storage-locations/${id}`)
@@ -1905,10 +1908,11 @@ export function createApiClient(options: ApiClientOptions) {
     /** Articles du stock : quantité changée seulement par les mouvements (`stock.move`). */
     articles: {
       list(filters: ArticleFilters = {}): Promise<SyncPaginated<Article>> {
-        const { low, active, ...rest } = filters
+        const { low, active, nested, ...rest } = filters
         return request('GET', 'articles', undefined, {
           ...rest,
           ...(low ? { low: 1 } : {}),
+          ...(nested ? { nested: 1 } : {}),
           ...(active === undefined ? {} : { active: active === 'all' ? 'all' : active ? 1 : 0 }),
         })
       },

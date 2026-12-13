@@ -1420,7 +1420,7 @@ export interface Article {
   is_low: boolean
   storage_location_id: number | null
   plan_icon_id?: number | null
-  storage_location?: { id: number; name: string; code: string | null } | null
+  storage_location?: { id: number; name: string; code: string | null; path?: string } | null
   /** Nom de l'emplacement. */
   location: string | null
   weight: number | null
@@ -1452,6 +1452,8 @@ export interface ArticleFilters extends SyncFilters {
   brand_id?: number
   provider_id?: number
   storage_location_id?: number
+  /** Avec les articles rangés dans les sous-emplacements. */
+  nested?: boolean
   /** Plusieurs catégories séparées par des virgules. */
   category?: string
   low?: boolean
@@ -1948,17 +1950,46 @@ export interface TaskSummary {
 // Emplacements du stock ; boîte mail des demandes ; liens d'une demande
 // ---------------------------------------------------------------------------
 
+/** Emplacement du stock, éventuellement rangé dans un autre (magasin › armoire › étagère › bac). */
 export interface StorageLocation {
   id: number
+  /** Emplacement qui le contient (null : à la racine). */
+  parent_id: number | null
   name: string
+  /** « Magasin › Armoire A › Étagère 2 ». */
+  path: string
+  /** 0 à la racine. */
+  depth: number
+  children_count: number
   code: string | null
   description: string | null
   is_active: boolean
+  /** Articles rangés directement ici. */
   articles_count: number
-  /** Pièces rangées (somme des quantités). */
+  /** Pièces rangées directement ici (somme des quantités). */
   units: number
+  /** Avec les sous-emplacements, à tous les niveaux. */
+  total_articles_count: number
+  total_units: number
   can: { update: boolean; delete: boolean }
 }
+
+/** Fiche d'un emplacement : ses parents (de la racine au parent direct) et ses sous-emplacements directs. */
+export interface StorageLocationDetail extends StorageLocation {
+  ancestors: Array<{ id: number; name: string }>
+  children: StorageLocation[]
+}
+
+export interface StorageLocationPayload {
+  parent_id?: number | null
+  name?: string
+  code?: string | null
+  description?: string | null
+  is_active?: boolean
+}
+
+/** Séparateur des chemins d'emplacements. */
+export const STORAGE_PATH_SEPARATOR = ' › '
 
 export type ClientRequestLinkType = 'task' | 'invoice' | 'delivery_note' | 'quote' | 'project'
 
@@ -3599,7 +3630,7 @@ export interface Tool {
   condition: LabelledValue<ToolCondition>
   status: LabelledValue<ToolStatus>
   storage_location_id: number | null
-  storage_location?: { id: number; name: string } | null
+  storage_location?: { id: number; name: string; path?: string } | null
   acquired_on: string | null
   /** Avec `costs.view` seulement. */
   purchase_value?: number | null
