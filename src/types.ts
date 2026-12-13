@@ -3889,3 +3889,25 @@ export interface SiteSurveyFilters extends SyncFilters {
   search?: string
   client_id?: number
 }
+
+/** Lieu à rappeler quand on passe à proximité (`GET nearby-places`). */
+export interface NearbyPlaceItem {
+  kind: 'task' | 'purchase' | 'article'
+  id: number
+  title: string
+  detail: string
+}
+
+export interface NearbyPlace {
+  /** `project-12`, `provider-3`. */
+  key: string
+  type: 'project' | 'provider'
+  id: number
+  name: string
+  address: string | null
+  /** Nulle : lieu sans position (l'application propose de l'enregistrer). */
+  latitude: number | null
+  longitude: number | null
+  count: number
+  items: NearbyPlaceItem[]
+}

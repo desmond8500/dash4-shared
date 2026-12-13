@@ -206,6 +206,7 @@ import type {
   ScanFetchResult,
   ScanFilters,
   ScanMeta,
+  NearbyPlace,
 } from './types.js'
 
 /** Où stocker le jeton : localStorage sur le web, stockage sécurisé sur mobile. */
@@ -1068,6 +1069,13 @@ export function createApiClient(options: ApiClientOptions) {
       },
       async remove<T extends PhotoRecordType>(type: T, id: number): Promise<PhotoRecord<T>> {
         return (await request<Wrapped<PhotoRecord<T>>>('DELETE', `${type}/${id}/photo`)).data
+      },
+    },
+
+    /** Rappels de proximité : chantiers avec des tâches ouvertes, fournisseurs avec du matériel à acheter. */
+    nearbyPlaces: {
+      async list(): Promise<NearbyPlace[]> {
+        return (await request<Wrapped<NearbyPlace[]>>('GET', 'nearby-places')).data
       },
     },
 
