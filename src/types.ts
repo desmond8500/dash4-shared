@@ -2639,6 +2639,8 @@ export interface PlanIcon {
   position?: number
   file_path: string | null
   mime: string | null
+  /** Image dont on peut changer la couleur (teinte de `color` ou du repère), nuances gardées. */
+  tintable?: boolean
   articles_count: number | null
   updated_at: string | null
 }
@@ -2652,6 +2654,7 @@ export interface PlanIconPayload {
   text_color?: string | null
   secondary_color?: string | null
   position?: number
+  tintable?: boolean
 }
 
 export interface QuantityRow {
