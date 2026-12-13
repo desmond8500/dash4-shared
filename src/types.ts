@@ -2552,6 +2552,8 @@ export interface PlanMarker {
   size: number
   /** Rotation en degrés (0 à 359). */
   rotation: number
+  /** Symbole retourné en miroir (gauche ↔ droite), avant la rotation ; les codes (DOF, NC2…) restent lisibles. */
+  mirrored: boolean
   label: string | null
   show_label: boolean
   color: string | null
@@ -2614,6 +2616,7 @@ export interface PlanMarkerPayload {
   installed_system_id?: number | null
   size?: number
   rotation?: number
+  mirrored?: boolean
   label?: string | null
   show_label?: boolean
   color?: string | null
