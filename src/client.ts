@@ -1,3 +1,4 @@
+import type { LevelGeneration } from './levelNames.js'
 import type { QuoteSitePayload } from './quoteSite.js'
 import type {
   PlanIcon,
@@ -598,6 +599,10 @@ export function createApiClient(options: ApiClientOptions) {
       },
       async addLevel(buildingId: number, payload: PlacePayload & { name: string }): Promise<Site> {
         return (await request<Wrapped<Site>>('POST', `buildings/${buildingId}/levels`, payload)).data
+      },
+      /** Crée d'un coup les niveaux du bâtiment (sous-sols, RDC, étages, toiture) ; ceux qui existent sont gardés. */
+      async generateLevels(buildingId: number, payload: Partial<LevelGeneration>): Promise<Site> {
+        return (await request<Wrapped<Site>>('POST', `buildings/${buildingId}/levels/generate`, payload)).data
       },
       async updateLevel(id: number, payload: PlacePayload): Promise<Site> {
         return (await request<Wrapped<Site>>('PATCH', `levels/${id}`, payload)).data
