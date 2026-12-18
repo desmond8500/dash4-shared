@@ -1519,7 +1519,33 @@ export interface StockSummary {
 // Achats (`purchases.*`) — montants avec `costs.view`
 // ---------------------------------------------------------------------------
 
-export type PurchaseStatus = 'draft' | 'ordered' | 'partially_received' | 'received' | 'cancelled'
+export type PurchaseStatus = 'draft' | 'price_request' | 'ordered' | 'partially_received' | 'received' | 'cancelled'
+
+/** Paiement de l'achat au fournisseur. */
+export type PurchasePaymentStatus = 'unpaid' | 'partial' | 'paid'
+
+export interface PurchasePayment {
+  id: number
+  amount: number
+  paid_at: string | null
+  method: Labelled<PaymentMethod>
+  reference: string | null
+  note: string | null
+  creator: UserRef | null
+}
+
+export interface PurchasePaymentPayload {
+  /** File d'attente du mobile : un paiement envoyé deux fois n'est enregistré qu'une fois. */
+  client_uuid?: string
+  amount: number
+  paid_at?: string
+  method: PaymentMethod
+  reference?: string | null
+  note?: string | null
+}
+
+/** Document envoyé au fournisseur : la demande de prix (sans prix) ou le bon de commande. */
+export type PurchaseEmailDocument = 'price_request' | 'purchase_order'
 
 export interface PurchaseLine {
   id: number
@@ -1542,6 +1568,9 @@ export interface Purchase {
   id: number
   client_uuid: string | null
   number: string
+  /** Numéro de la demande de prix (DP-…), une fois demandée. */
+  price_request_number: string | null
+  price_requested_at: string | null
   title: string | null
   status: Labelled<PurchaseStatus>
   provider_id: number
@@ -1557,6 +1586,10 @@ export interface Purchase {
   subtotal?: number
   tax_amount?: number
   total?: number
+  /** `costs.view` : montant payé au fournisseur, reste à payer, statut. */
+  paid_amount?: number
+  remaining_amount?: number
+  payment_status?: Labelled<PurchasePaymentStatus>
   notes: string | null
   lines?: PurchaseLine[]
   /** Devis d'où viennent des lignes (avec les lignes). */
@@ -1568,8 +1601,12 @@ export interface Purchase {
     note: string | null
     receiver: UserRef | null
   }>
+  /** `costs.view`. */
+  payments?: PurchasePayment[]
+  /** E-mails envoyés au fournisseur. */
+  emails?: QuoteEmailRecord[]
   creator?: UserRef | null
-  can: { update: boolean; edit: boolean; order: boolean; receive: boolean; delete: boolean }
+  can: { update: boolean; edit: boolean; order: boolean; price_request: boolean; pay: boolean; receive: boolean; delete: boolean }
   created_at: string | null
   updated_at: string | null
   deleted_at: string | null
@@ -1611,6 +1648,10 @@ export interface PurchaseFilters extends SyncFilters {
   status?: string
   /** Commandés, pas encore tout reçus. */
   open?: boolean
+  /** Liste séparée par des virgules (`unpaid,partial`). */
+  payment_status?: string
+  /** Commandés, pas encore soldés. */
+  unpaid?: boolean
   provider_id?: number
   project_id?: number
 }
@@ -1639,6 +1680,8 @@ export interface PurchasePayload {
 }
 
 export interface PurchaseReceivePayload {
+  /** File d'attente du mobile : une réception envoyée deux fois n'est faite qu'une fois. */
+  client_uuid?: string
   /** Absent : tout le reste à recevoir. */
   lines?: Array<{ id: number; quantity: number }>
   received_at?: string
@@ -3137,7 +3180,7 @@ export interface DashboardWidgets {
   contracts?: { active: number; due: number; ending: number }
   expenses?: { my_submitted: number; my_to_reimburse: number; my_submitted_amount: number; to_validate?: number; to_reimburse?: number }
   stock?: { low: number; items: Array<{ id: number; designation: string; quantity: number; min_quantity: number | null }> }
-  purchases?: { drafts: number; awaiting: number }
+  purchases?: { drafts: number; awaiting: number; price_requests?: number; /** `costs.view` : reste à payer aux fournisseurs. */ to_pay?: number }
   tech_space?: { unread_shares: number; my_pending_requests: number; to_decide: number }
 }
 

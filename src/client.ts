@@ -116,6 +116,8 @@ import type {
   PurchaseLinePayload,
   PurchasePayload,
   PurchaseReceivePayload,
+  PurchasePaymentPayload,
+  PurchaseEmailDocument,
   StockMovement,
   StockCondition,
   StockMovementPayload,
@@ -2009,11 +2011,11 @@ export function createApiClient(options: ApiClientOptions) {
       },
     },
 
-    /** Achats : brouillon → commandé → reçu en partie → reçu. */
+    /** Achats : brouillon → (demande de prix) → commandé → reçu en partie → reçu ; paiements au fournisseur. */
     purchases: {
       list(filters: PurchaseFilters = {}): Promise<SyncPaginated<Purchase>> {
-        const { open, ...rest } = filters
-        return request('GET', 'purchases', undefined, { ...rest, ...(open ? { open: 1 } : {}) })
+        const { open, unpaid, ...rest } = filters
+        return request('GET', 'purchases', undefined, { ...rest, ...(open ? { open: 1 } : {}), ...(unpaid ? { unpaid: 1 } : {}) })
       },
       async get(id: number): Promise<Purchase> {
         return (await request<Wrapped<Purchase>>('GET', `purchases/${id}`)).data
@@ -2036,6 +2038,10 @@ export function createApiClient(options: ApiClientOptions) {
       async removeLine(lineId: number): Promise<Purchase> {
         return (await request<Wrapped<Purchase>>('DELETE', `purchase-lines/${lineId}`)).data
       },
+      /** Le brouillon devient une demande de prix (DP-…) : lignes toujours modifiables pour saisir les prix reçus. */
+      async priceRequest(id: number): Promise<Purchase> {
+        return (await request<Wrapped<Purchase>>('POST', `purchases/${id}/price-request`)).data
+      },
       async order(id: number, payload: { ordered_at?: string; expected_at?: string | null } = {}): Promise<Purchase> {
         return (await request<Wrapped<Purchase>>('POST', `purchases/${id}/order`, payload)).data
       },
@@ -2049,9 +2055,21 @@ export function createApiClient(options: ApiClientOptions) {
       async receive(id: number, payload: PurchaseReceivePayload = {}): Promise<Purchase> {
         return (await request<Wrapped<Purchase>>('POST', `purchases/${id}/receive`, payload)).data
       },
-      /** Bon de commande (`costs.view`). */
-      pdf(id: number): Promise<Blob> {
-        return requestBlob(`purchases/${id}/pdf`)
+      /** Bon de commande (`costs.view`) ; `price_request` : demande de prix, sans prix. */
+      pdf(id: number, document: PurchaseEmailDocument = 'purchase_order'): Promise<Blob> {
+        return requestBlob(`purchases/${id}/pdf${document === 'price_request' ? '?document=price_request' : ''}`)
+      },
+      async emailDraft(id: number, document?: PurchaseEmailDocument): Promise<QuoteEmailDraft> {
+        return (await request<Wrapped<QuoteEmailDraft>>('GET', `purchases/${id}/email-draft${document ? `?document=${document}` : ''}`)).data
+      },
+      async send(id: number, payload: Omit<QuoteEmailPayload, 'attach_proposal' | 'document'> & { document?: PurchaseEmailDocument }): Promise<Purchase> {
+        return (await request<Wrapped<Purchase>>('POST', `purchases/${id}/send`, payload)).data
+      },
+      async addPayment(id: number, payload: PurchasePaymentPayload): Promise<Purchase> {
+        return (await request<Wrapped<Purchase>>('POST', `purchases/${id}/payments`, payload)).data
+      },
+      async removePayment(paymentId: number): Promise<Purchase> {
+        return (await request<Wrapped<Purchase>>('DELETE', `purchase-payments/${paymentId}`)).data
       },
     },
 

@@ -654,6 +654,27 @@ describe('achats', () => {
     expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/purchases/5/merge')
     expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body)).toEqual({ ids: [6, 7] })
   })
+
+  it('demande les prix, envoie au fournisseur et enregistre un paiement', async () => {
+    const fetch = vi.fn().mockImplementation(async () => jsonResponse(200, { data: { id: 5 } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+
+    await api.purchases.priceRequest(5)
+    await api.purchases.emailDraft(5, 'price_request')
+    await api.purchases.send(5, { document: 'purchase_order', to: ['a@b.sn'], subject: 'BC', message: 'Bonjour' })
+    await api.purchases.addPayment(5, { amount: 1000, method: 'wave' })
+    await api.purchases.removePayment(8)
+    await api.purchases.list({ unpaid: true, payment_status: 'unpaid,partial' })
+
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/purchases/5/price-request')
+    expect(fetch.mock.calls[1]?.[0]).toBe('https://api.test/api/v1/purchases/5/email-draft?document=price_request')
+    expect(JSON.parse(fetch.mock.calls[2]?.[1]?.body)).toMatchObject({ document: 'purchase_order' })
+    expect(fetch.mock.calls[3]?.[0]).toBe('https://api.test/api/v1/purchases/5/payments')
+    expect(fetch.mock.calls[4]?.[0]).toBe('https://api.test/api/v1/purchase-payments/8')
+    expect(fetch.mock.calls[4]?.[1]?.method).toBe('DELETE')
+    expect(fetch.mock.calls[5]?.[0]).toContain('unpaid=1')
+    expect(fetch.mock.calls[5]?.[0]).toContain('payment_status=unpaid%2Cpartial')
+  })
 })
 
 describe('articles du stock', () => {
