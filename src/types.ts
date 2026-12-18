@@ -597,7 +597,7 @@ export const TAX_MODE_LABELS: Record<TaxMode, string> = {
   none: 'Sans taxe',
 }
 
-export type DocumentType = 'quote' | 'invoice' | 'credit_note' | 'delivery_note' | 'purchase_order'
+export type DocumentType = 'quote' | 'invoice' | 'credit_note' | 'delivery_note' | 'purchase_order' | 'price_request'
 
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   quote: 'Devis',
@@ -605,6 +605,7 @@ export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   credit_note: 'Avoirs',
   delivery_note: 'Bons de livraison',
   purchase_order: 'Bons de commande',
+  price_request: 'Demandes de prix',
 }
 
 export type SignatureDocument = 'quote' | 'invoice' | 'delivery_note' | 'purchase_order' | 'report' | 'acceptance' | 'contract' | 'internship'
