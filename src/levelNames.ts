@@ -31,3 +31,65 @@ export function newLevelNames(g: LevelGeneration, existing: string[]): string[] 
   const known = new Set(existing.map((n) => n.trim().toLowerCase()))
   return levelNames(g).filter((n) => !known.has(n.toLowerCase()))
 }
+
+/**
+ * Rang d'un niveau reconnu par son nom (sous-sol négatif, RDC 0, mezzanine 0,5, étage n, toiture 1000), sinon null.
+ * Même logique que `LevelNames::rank` de l'API.
+ */
+export function levelRank(name: string): number | null {
+  const n = name.trim().toLowerCase().replace(/[éèê]/g, 'e')
+  let m = /^(?:ss|s-s|sous-sol|sous sol)\s*-?\s*(\d+)$/.exec(n)
+  if (m) return -Number(m[1])
+  if (['ss', 'sous-sol', 'sous sol'].includes(n)) return -1
+  if (['rdc', 'rez-de-chaussee', 'rez de chaussee', 'r+0', 'r0'].includes(n)) return 0
+  if (['mezzanine', 'entresol'].includes(n)) return 0.5
+  m = /^r\s*\+\s*(\d+)$/.exec(n) ?? /^(\d+)\s*(?:er|e|eme|ème)?\s*etage$/.exec(n) ?? /^etage\s*(\d+)$/.exec(n)
+  if (m) return Number(m[1])
+  if (/^(?:terrasse|toiture|toit|toiture-terrasse|toiture terrasse|combles)$/.test(n)) return 1000
+  return null
+}
+
+/**
+ * Locaux (pièces) générés d'un coup sur un ou plusieurs niveaux (aperçu ; l'API applique la même logique, `RoomNames`).
+ * Numérotation simple : Bureau 1, Bureau 2… — par niveau : Bureau 001 au RDC, 101 au R+1, S101 au SS1, M01 en mezzanine,
+ * T01 en terrasse ; niveau non reconnu : « Niveau A-01 ».
+ */
+export type RoomNumbering = 'simple' | 'level'
+
+export interface RoomGeneration {
+  /** Mot devant le numéro (Bureau, Chambre, Local technique…) ; vide : le numéro seul. */
+  prefix: string
+  count: number
+  start: number
+  numbering: RoomNumbering
+}
+
+export const MAX_ROOMS_PER_LEVEL = 100
+
+/** Code du niveau dans un numéro de local (voir `roomNames`). */
+export function levelRoomCode(levelName: string): string {
+  const rank = levelRank(levelName)
+  if (rank === null) return `${levelName.trim()}-`
+  if (rank === 1000) return 'T'
+  if (rank === 0.5) return 'M'
+  if (rank < 0) return `S${-rank}`
+  return String(rank)
+}
+
+export function roomNames(levelName: string, g: RoomGeneration): string[] {
+  const count = Math.max(0, Math.min(Math.floor(g.count), MAX_ROOMS_PER_LEVEL))
+  const start = Math.max(0, Math.floor(g.start))
+  const prefix = g.prefix.trim()
+  const names: string[] = []
+  for (let n = start; n < start + count; n++) {
+    const number = g.numbering === 'level' ? `${levelRoomCode(levelName)}${String(n).padStart(2, '0')}` : String(n)
+    names.push(prefix ? `${prefix} ${number}` : number)
+  }
+  return names
+}
+
+/** Locaux à créer sur un niveau : ceux qui existent déjà (même nom, sans tenir compte de la casse) sont gardés. */
+export function newRoomNames(levelName: string, g: RoomGeneration, existing: string[]): string[] {
+  const known = new Set(existing.map((n) => n.trim().toLowerCase()))
+  return roomNames(levelName, g).filter((n) => !known.has(n.toLowerCase()))
+}
