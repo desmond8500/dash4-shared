@@ -57,14 +57,75 @@ export function levelRank(name: string): number | null {
 export type RoomNumbering = 'simple' | 'level'
 
 export interface RoomGeneration {
+  /** Locaux non numérotés, créés tels quels sur chaque niveau (Hall, Local technique…) ; voir `ROOM_PRESETS`. */
+  names?: string[]
   /** Mot devant le numéro (Bureau, Chambre, Local technique…) ; vide : le numéro seul. */
   prefix: string
+  /** Locaux numérotés par niveau (0 : aucun). */
   count: number
   start: number
   numbering: RoomNumbering
 }
 
 export const MAX_ROOMS_PER_LEVEL = 100
+export const MAX_ROOM_NAMES = 50
+
+/** Locaux courants non numérotés, proposés à la génération (on peut en saisir d'autres). */
+export const ROOM_PRESETS: readonly string[] = [
+  'Accueil',
+  'Hall',
+  'Couloir',
+  'Palier',
+  'Escalier',
+  'Ascenseur',
+  'Local technique',
+  'Local électrique',
+  'Local informatique',
+  'Salle serveur',
+  'Local TGBT',
+  'Local sécurité',
+  'Poste de garde',
+  'Bureau',
+  'Open space',
+  'Salle de réunion',
+  'Salle de conférence',
+  'Direction',
+  'Secrétariat',
+  'Archives',
+  'Réserve',
+  'Stockage',
+  'Cuisine',
+  'Cafétéria',
+  'Salle de pause',
+  'Sanitaires',
+  'Sanitaires hommes',
+  'Sanitaires femmes',
+  'Vestiaires',
+  'Infirmerie',
+  'Salon',
+  'Séjour',
+  'Chambre',
+  'Salle de bain',
+  'Buanderie',
+  'Parking',
+  'Garage',
+  'Terrasse',
+  'Jardin',
+  'Extérieur',
+]
+
+/** Noms non numérotés nettoyés : espaces retirés, vides et doublons (sans tenir compte de la casse) écartés. */
+export function cleanRoomNames(names: readonly string[] | undefined): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const raw of names ?? []) {
+    const name = raw.trim().replace(/\s+/g, ' ')
+    if (!name || seen.has(name.toLowerCase())) continue
+    seen.add(name.toLowerCase())
+    out.push(name)
+  }
+  return out.slice(0, MAX_ROOM_NAMES)
+}
 
 /** Code du niveau dans un numéro de local (voir `roomNames`). */
 export function levelRoomCode(levelName: string): string {
@@ -76,14 +137,16 @@ export function levelRoomCode(levelName: string): string {
   return String(rank)
 }
 
+/** Locaux d'un niveau : d'abord les noms non numérotés, puis les locaux numérotés. */
 export function roomNames(levelName: string, g: RoomGeneration): string[] {
   const count = Math.max(0, Math.min(Math.floor(g.count), MAX_ROOMS_PER_LEVEL))
   const start = Math.max(0, Math.floor(g.start))
   const prefix = g.prefix.trim()
-  const names: string[] = []
+  const names: string[] = cleanRoomNames(g.names)
   for (let n = start; n < start + count; n++) {
     const number = g.numbering === 'level' ? `${levelRoomCode(levelName)}${String(n).padStart(2, '0')}` : String(n)
-    names.push(prefix ? `${prefix} ${number}` : number)
+    const name = prefix ? `${prefix} ${number}` : number
+    if (!names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name)
   }
   return names
 }

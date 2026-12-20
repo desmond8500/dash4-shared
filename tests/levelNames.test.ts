@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { levelNames, levelRank, levelRoomCode, newLevelNames, newRoomNames, roomNames } from '../src/index.js'
+import { cleanRoomNames, levelNames, levelRank, ROOM_PRESETS, levelRoomCode, newLevelNames, newRoomNames, roomNames } from '../src/index.js'
 
 describe('niveaux générés', () => {
   it('nomme du plus bas au plus haut, en style court ou long', () => {
@@ -35,6 +35,15 @@ describe('locaux générés', () => {
     expect(roomNames('Niveau A', { prefix: '', count: 1, start: 1, numbering: 'level' })).toEqual(['Niveau A-01'])
     expect(roomNames('R+1', { prefix: 'B', count: 500, start: 1, numbering: 'simple' })).toHaveLength(100)
     expect(roomNames('R+1', { prefix: 'B', count: 0, start: 1, numbering: 'simple' })).toEqual([])
+  })
+
+  it('ajoute des locaux non numérotés avant les numérotés, sans doublon', () => {
+    expect(cleanRoomNames([' Hall ', 'hall', '', 'Local  technique'])).toEqual(['Hall', 'Local technique'])
+    expect(cleanRoomNames(Array.from({ length: 80 }, (_, i) => `L${i}`))).toHaveLength(50)
+    expect(roomNames('R+1', { names: ['Hall', 'Local technique'], prefix: '', count: 0, start: 1, numbering: 'level' })).toEqual(['Hall', 'Local technique'])
+    expect(roomNames('R+1', { names: ['Palier', 'Bureau 1'], prefix: 'Bureau', count: 2, start: 1, numbering: 'simple' })).toEqual(['Palier', 'Bureau 1', 'Bureau 2'])
+    expect(ROOM_PRESETS).toContain('Local technique')
+    expect(new Set(ROOM_PRESETS.map((n) => n.toLowerCase())).size).toBe(ROOM_PRESETS.length)
   })
 
   it('ne recrée pas les locaux existants', () => {
