@@ -2469,7 +2469,8 @@ export interface Equipment {
   article_id: number | null
   /** Ligne du devis dont l'appareil a été créé. */
   quote_line_id?: number | null
-  article?: { id: number; designation: string; reference: string | null; plan_icon_id?: number | null } | null
+  /** Article du stock lié, sans prix ; photo et marge comme sur la fiche article (`imagePaddingStyle`). */
+  article?: { id: number; designation: string; reference: string | null; image_url?: string | null; image_padding?: number; plan_icon_id?: number | null } | null
   level_id: number | null
   room_id: number | null
   updated_at: string | null
@@ -2746,7 +2747,7 @@ export interface PlanIconPayload {
 export interface QuantityRow {
   id?: number
   article_id: number | null
-  article?: { id: number; designation: string; reference: string | null } | null
+  article?: { id: number; designation: string; reference: string | null; image_url?: string | null; image_padding?: number } | null
   designation: string
   unit: string | null
   quantity: number
