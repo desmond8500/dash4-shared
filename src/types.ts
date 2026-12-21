@@ -2728,6 +2728,8 @@ export interface PlanIcon {
   mime: string | null
   /** Image dont on peut changer la couleur (teinte de `color` ou du repère), nuances gardées. */
   tintable?: boolean
+  /** Auteur et source d'une image sous licence (ex. « Freepik — Flaticon »), repris dans les crédits de l'application. */
+  credit?: string | null
   articles_count: number | null
   updated_at: string | null
 }
@@ -2742,6 +2744,7 @@ export interface PlanIconPayload {
   secondary_color?: string | null
   position?: number
   tintable?: boolean
+  credit?: string | null
 }
 
 export interface QuantityRow {
