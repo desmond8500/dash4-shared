@@ -537,8 +537,8 @@ export interface Project {
   /** Sous-projet : ses documents portent le client du projet parent à la place de l'entreprise. */
   client_branding: boolean
   children_count?: number
-  /** Sur la fiche : les sous-projets. */
-  children?: Array<{ id: number; name: string; status: Labelled<ProjectStatus>; client_branding: boolean }>
+  /** Sous-projets visibles : sur la fiche, ou dans la liste avec `include=children`. */
+  children?: ProjectChild[]
   manager_id: number | null
   manager?: UserRef | null
   start_date: string | null
@@ -562,6 +562,17 @@ export interface Project {
   created_at: string | null
   updated_at: string | null
   deleted_at: string | null
+}
+
+export interface ProjectChild {
+  id: number
+  name: string
+  status: Labelled<ProjectStatus>
+  client_branding: boolean
+  client: { id: number; name: string } | null
+  manager: { id: number; full_name: string } | null
+  start_date: string | null
+  end_date: string | null
 }
 
 export interface ProjectPayload {
@@ -595,7 +606,7 @@ export interface ProjectFilters extends SyncFilters {
   parent_id?: number
   /** Sans les sous-projets. */
   top_level?: boolean
-  /** Synchro du mobile : `notes,links`. */
+  /** Synchro du mobile : `notes,links` ; `children` : sous-projets sous leur parent. */
   include?: string
 }
 
