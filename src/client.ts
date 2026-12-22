@@ -791,7 +791,7 @@ export function createApiClient(options: ApiClientOptions) {
 
     /**
      * Synoptique des bâtiments en PDF (un bâtiment ou tous), avec ou sans les équipements. Aucun prix.
-     * `anonymous` : sans projet, client, adresse ni nom de bâtiment (à montrer à un tiers).
+     * `anonymous` : sans aucune information de l'entreprise (logo, nom, coordonnées, mentions).
      */
     synoptic(projectId: number, options: { buildingId?: number | null; equipment?: boolean; anonymous?: boolean } = {}): Promise<Blob> {
       const query = new URLSearchParams()
