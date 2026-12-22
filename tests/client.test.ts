@@ -739,4 +739,13 @@ describe("stock d'occasion", () => {
     expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/projects/4/synoptic?building_id=2&equipment=1&anonymous=1')
     expect(fetch.mock.calls[1]?.[0]).toBe('https://api.test/api/v1/projects/4/synoptic')
   })
+
+  it('demande le quantitatif de chantier en PDF', async () => {
+    const fetch = vi.fn().mockImplementation(async () => new Response('PDF', { status: 200, headers: { 'Content-Type': 'application/pdf' } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+    await api.quantities.pdf(7)
+    await api.quantities.pdf(7, 'levels')
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/quantities/7/pdf?mode=both')
+    expect(fetch.mock.calls[1]?.[0]).toBe('https://api.test/api/v1/quantities/7/pdf?mode=levels')
+  })
 })

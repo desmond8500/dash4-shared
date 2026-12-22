@@ -68,6 +68,7 @@ import type {
   PlanMarkerPayload,
   Quantity,
   QuantityPayload,
+  QuantityPdfMode,
   Sheet,
   SheetPayload,
   ReceptionReportPayload,
@@ -762,6 +763,10 @@ export function createApiClient(options: ApiClientOptions) {
       },
       async toQuote(id: number): Promise<Quote> {
         return (await request<Wrapped<Quote>>('POST', `quantities/${id}/quote`)).data
+      },
+      /** PDF sans prix : `merged` (fusionné), `levels` (détaillé par niveau) ou `both` (les deux, par défaut). */
+      pdf(id: number, mode: QuantityPdfMode = 'both'): Promise<Blob> {
+        return requestBlob(`quantities/${id}/pdf?mode=${mode}`)
       },
     },
 

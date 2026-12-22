@@ -2808,6 +2808,15 @@ export interface Quantity {
   updated_at: string | null
 }
 
+/** Quantitatif de chantier en PDF : fusionné, détaillé par niveau, ou les deux. */
+export type QuantityPdfMode = 'both' | 'merged' | 'levels'
+
+export const QUANTITY_PDF_MODES: Array<{ value: QuantityPdfMode; label: string }> = [
+  { value: 'both', label: 'Fusionné et détaillé par niveau' },
+  { value: 'merged', label: 'Fusionné (total par article)' },
+  { value: 'levels', label: 'Détaillé par niveau' },
+]
+
 export interface QuantityPayload {
   name?: string
   description?: string | null
