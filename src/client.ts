@@ -789,11 +789,15 @@ export function createApiClient(options: ApiClientOptions) {
       return requestBlob(`projects/${projectId}/doe`)
     },
 
-    /** Synoptique des bâtiments en PDF (un bâtiment ou tous), avec ou sans les équipements. Aucun prix. */
-    synoptic(projectId: number, options: { buildingId?: number | null; equipment?: boolean } = {}): Promise<Blob> {
+    /**
+     * Synoptique des bâtiments en PDF (un bâtiment ou tous), avec ou sans les équipements. Aucun prix.
+     * `anonymous` : sans projet, client, adresse ni nom de bâtiment (à montrer à un tiers).
+     */
+    synoptic(projectId: number, options: { buildingId?: number | null; equipment?: boolean; anonymous?: boolean } = {}): Promise<Blob> {
       const query = new URLSearchParams()
       if (options.buildingId) query.set('building_id', String(options.buildingId))
       if (options.equipment) query.set('equipment', '1')
+      if (options.anonymous) query.set('anonymous', '1')
       const qs = query.toString()
       return requestBlob(`projects/${projectId}/synoptic${qs ? `?${qs}` : ''}`)
     },

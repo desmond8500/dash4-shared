@@ -730,4 +730,13 @@ describe("stock d'occasion", () => {
     await api.photos.remove('projects', 3)
     expect(fetch.mock.calls[1]?.[1]?.method).toBe('DELETE')
   })
+
+  it('demande le synoptique, anonyme ou non', async () => {
+    const fetch = vi.fn().mockImplementation(async () => new Response('PDF', { status: 200, headers: { 'Content-Type': 'application/pdf' } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+    await api.synoptic(4, { buildingId: 2, equipment: true, anonymous: true })
+    await api.synoptic(4)
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/projects/4/synoptic?building_id=2&equipment=1&anonymous=1')
+    expect(fetch.mock.calls[1]?.[0]).toBe('https://api.test/api/v1/projects/4/synoptic')
+  })
 })
