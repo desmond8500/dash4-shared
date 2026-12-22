@@ -531,6 +531,14 @@ export interface Project {
   status: Labelled<ProjectStatus>
   client_id: number | null
   client?: { id: number; name: string } | null
+  /** Sous-projet : son projet parent (un seul niveau ; un sous-projet n'en a pas d'autres). */
+  parent_id: number | null
+  parent?: { id: number; name: string; client: { id: number; name: string } | null } | null
+  /** Sous-projet : ses documents portent le client du projet parent à la place de l'entreprise. */
+  client_branding: boolean
+  children_count?: number
+  /** Sur la fiche : les sous-projets. */
+  children?: Array<{ id: number; name: string; status: Labelled<ProjectStatus>; client_branding: boolean }>
   manager_id: number | null
   manager?: UserRef | null
   start_date: string | null
@@ -569,6 +577,9 @@ export interface ProjectPayload {
   latitude?: number | null
   longitude?: number | null
   is_favorite?: boolean
+  /** Projet parent (null : projet principal). */
+  parent_id?: number | null
+  client_branding?: boolean
 }
 
 export interface ProjectFilters extends SyncFilters {
@@ -580,8 +591,21 @@ export interface ProjectFilters extends SyncFilters {
   client_id?: number
   manager?: 'me'
   favorite?: boolean
+  /** Sous-projets d'un projet. */
+  parent_id?: number
+  /** Sans les sous-projets. */
+  top_level?: boolean
   /** Synchro du mobile : `notes,links`. */
   include?: string
+}
+
+/**
+ * Projets qu'on peut choisir comme parent : les projets principaux, sauf le projet lui-même
+ * (un projet qui a des sous-projets ne peut pas devenir un sous-projet : liste vide).
+ */
+export function parentProjectOptions<T extends Pick<Project, 'id' | 'parent_id'>>(projects: T[], current?: Pick<Project, 'id' | 'children_count'> | null): T[] {
+  if (current?.children_count) return []
+  return projects.filter((p) => p.parent_id == null && p.id !== current?.id)
 }
 
 // ---------------------------------------------------------------------------
