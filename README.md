@@ -26,11 +26,11 @@ Synchronisation du mobile : `api.syncAll((f) => api.clients.list(f), derniereSyn
 Le paquet est installé directement depuis GitHub :
 
 ```json
-"dependencies": { "@dash4/shared": "github:desmond8500/dash4-shared#main" }
+"dependencies": { "@dash4/shared": "github:desmond8500/dash4-shared#<commit>" }
 ```
 
 npm lance `prepare`, qui compile `src/` vers `dist/`. Le `package-lock.json` du projet fige le commit utilisé ;
-`npm update @dash4/shared` récupère la dernière version de `main`.
+La version est épinglée sur un commit : pour en changer, `npm install @dash4/shared@github:desmond8500/dash4-shared#<commit>`, puis commit du `package-lock.json`.
 
 ## Développement
 

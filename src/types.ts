@@ -4100,3 +4100,12 @@ export interface RackItemPayload {
   notes?: string | null
   equipment_id?: number | null
 }
+
+// ─── Lectures groupées (copie hors ligne du mobile) ────────────────────────────
+
+/** Types de fiches dont les commentaires se lisent en une fois (`GET comments/all`). */
+export type BulkCommentType = 'projects' | 'tasks' | 'journals' | 'purchases' | 'client-requests'
+/** Commentaire et sa fiche. */
+export type BulkComment = Comment & { record_id: number }
+/** Contact lié et sa fiche. */
+export type BulkRecordContact = RecordContact & { record_id: number }

@@ -1,6 +1,9 @@
 import type { LevelGeneration, RoomGeneration } from './levelNames.js'
 import type { QuoteSitePayload } from './quoteSite.js'
 import type {
+  BulkComment,
+  BulkCommentType,
+  BulkRecordContact,
   PlanIcon,
   PlanIconPayload,
   PlanSettings,
@@ -233,9 +236,27 @@ export interface ApiClientOptions {
   baseUrl: string
   storage: TokenStorage
   /** Appelé sur une réponse 401 (jeton expiré ou supprimé) ou 403 « compte désactivé ». */
-  onUnauthorized?: () => void
+  onUnauthorized?: (reason: UnauthorizedReason) => void
   fetch?: typeof fetch
+  /** Délais maximaux (ms), pour les tests ou un réseau particulier ; `0` : pas de délai. */
+  timeouts?: Partial<ApiTimeouts>
 }
+
+/** Pourquoi la session s'arrête : jeton expiré ou supprimé (401), compte désactivé (403). */
+export type UnauthorizedReason = 'expired' | 'disabled'
+
+export interface ApiTimeouts {
+  /** Lecture ou écriture ordinaire, réponse complète comprise. */
+  request: number
+  /** Vérification de la session au démarrage : courte, pour ne pas bloquer l'ouverture. */
+  session: number
+  /** Envoi d'un fichier, réponse comprise. */
+  file: number
+  /** Téléchargement (PDF, document, sauvegarde) : attente du début de la réponse ; la suite n'a pas de limite. */
+  download: number
+}
+
+export const DEFAULT_TIMEOUTS: ApiTimeouts = { request: 60_000, session: 15_000, file: 10 * 60_000, download: 3 * 60_000 }
 
 /** Erreur renvoyée par l'API. `errors` contient les erreurs de validation (422) par champ. */
 export class ApiError extends Error {
@@ -306,25 +327,52 @@ export function downloadedFileName(blob: Blob, fallback: string): string {
 export function createApiClient(options: ApiClientOptions) {
   const baseUrl = options.baseUrl.replace(/\/+$/, '')
   const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis)
+  const timeouts: ApiTimeouts = { ...DEFAULT_TIMEOUTS, ...options.timeouts }
 
-  async function request<T>(method: string, path: string, body?: unknown, query?: Query): Promise<T> {
-    const response = await send(method, path, body, query)
-    const text = await response.text()
-    return (text ? safeJson(text) : null) as T
+  /**
+   * Coupe un appel trop long. Le délai couvre aussi la lecture de la réponse ; une coupure est traitée comme
+   * une absence de réseau (`status` 0), pour que le hors ligne prenne le relais.
+   */
+  async function limited<T>(ms: number, run: (signal: AbortSignal | undefined, stop: () => void) => Promise<T>): Promise<T> {
+    if (!ms || typeof AbortController === 'undefined') return run(undefined, () => {})
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), ms)
+    try {
+      return await run(controller.signal, () => clearTimeout(timer))
+    } catch (e) {
+      if (controller.signal.aborted) throw new ApiError(0, 'Le serveur met trop de temps à répondre. Réessayez.')
+      // Connexion coupée pendant la lecture de la réponse
+      if (!(e instanceof ApiError)) throw new ApiError(0, 'Impossible de joindre le serveur. Vérifiez votre connexion.')
+      throw e
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  function request<T>(method: string, path: string, body?: unknown, query?: Query, timeout?: number): Promise<T> {
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData
+    return limited(timeout ?? (isForm ? timeouts.file : timeouts.request), async (signal) => {
+      const response = await send(method, path, body, query, signal)
+      const text = await response.text()
+      return (text ? safeJson(text) : null) as T
+    })
   }
 
   /**
    * Téléchargement d'un fichier privé (document, PDF) avec le jeton de connexion. Le résultat est un `File`
    * qui porte le nom donné par le serveur (« Client - Objet - Référence.pdf »), quand il est connu.
    */
-  async function requestBlob(path: string): Promise<Blob> {
-    const response = await send('GET', path)
-    const blob = await response.blob()
-    const name = fileNameFromDisposition(response.headers.get('Content-Disposition'))
-    return name && typeof File !== 'undefined' ? new File([blob], name, { type: blob.type }) : blob
+  function requestBlob(path: string): Promise<Blob> {
+    return limited(timeouts.download, async (signal, stop) => {
+      const response = await send('GET', path, undefined, undefined, signal)
+      stop()
+      const blob = await response.blob()
+      const name = fileNameFromDisposition(response.headers.get('Content-Disposition'))
+      return name && typeof File !== 'undefined' ? new File([blob], name, { type: blob.type }) : blob
+    })
   }
 
-  async function send(method: string, path: string, body?: unknown, query?: Query): Promise<Response> {
+  async function send(method: string, path: string, body?: unknown, query?: Query, signal?: AbortSignal): Promise<Response> {
     const token = await options.storage.get()
     const headers: Record<string, string> = { Accept: 'application/json' }
     // Envoi de fichier : le navigateur fixe lui-même le Content-Type multipart
@@ -338,6 +386,7 @@ export function createApiClient(options: ApiClientOptions) {
         method,
         headers,
         body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
+        ...(signal ? { signal } : {}),
       })
     } catch {
       throw new ApiError(0, 'Impossible de joindre le serveur. Vérifiez votre connexion.')
@@ -355,7 +404,7 @@ export function createApiClient(options: ApiClientOptions) {
 
       if (response.status === 401 || (response.status === 403 && /désactivé/i.test(message))) {
         await options.storage.set(null)
-        options.onUnauthorized?.()
+        options.onUnauthorized?.(response.status === 401 ? 'expired' : 'disabled')
       }
 
       throw new ApiError(response.status, message, errors)
@@ -374,7 +423,7 @@ export function createApiClient(options: ApiClientOptions) {
         return response
       },
       async me(): Promise<CurrentUser> {
-        return (await request<Wrapped<CurrentUser>>('GET', 'auth/me')).data
+        return (await request<Wrapped<CurrentUser>>('GET', 'auth/me', undefined, undefined, timeouts.session)).data
       },
       /** Envoie le lien « mot de passe oublié » (même réponse que l'adresse soit connue ou non). */
       async forgotPassword(email: string): Promise<string> {
@@ -1316,6 +1365,13 @@ export function createApiClient(options: ApiClientOptions) {
       list(type: CommentableType, id: number, updatedSince?: string | null): Promise<{ data: Comment[]; meta: { server_time: string } }> {
         return request('GET', `${type}/${id}/comments`, undefined, updatedSince ? { updated_since: updatedSince } : {})
       },
+      /**
+       * Commentaires de toutes les fiches visibles d'un type, en quelques appels (copie hors ligne du mobile).
+       * Une ancienne API ne connaît pas cette adresse et répond 404.
+       */
+      all(type: BulkCommentType): Promise<BulkComment[]> {
+        return allPages((page) => request('GET', 'comments/all', undefined, { type, page }))
+      },
       async create(type: CommentableType, id: number, payload: CommentPayload): Promise<Comment> {
         return (await request<Wrapped<Comment>>('POST', `${type}/${id}/comments`, payload)).data
       },
@@ -1490,6 +1546,10 @@ export function createApiClient(options: ApiClientOptions) {
     recordContacts: {
       async list(type: ContactableType, id: number): Promise<RecordContact[]> {
         return (await request<Wrapped<RecordContact[]>>('GET', `${type}/${id}/contacts`)).data
+      },
+      /** Contacts liés de toutes les fiches visibles d'un type (404 avec une ancienne API). */
+      all(type: ContactableType): Promise<BulkRecordContact[]> {
+        return allPages((page) => request('GET', 'record-contacts/all', undefined, { type, page }))
       },
       /** Lie le contact ; déjà lié, seul son rôle change. */
       async add(type: ContactableType, id: number, contactId: number, role?: string | null): Promise<RecordContact> {
@@ -2397,6 +2457,16 @@ export function createApiClient(options: ApiClientOptions) {
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>
+
+/** Toutes les pages d'une lecture groupée. */
+async function allPages<T>(load: (page: number) => Promise<Paginated<T>>): Promise<T[]> {
+  const items: T[] = []
+  for (let page = 1; ; page++) {
+    const response = await load(page)
+    items.push(...response.data)
+    if (page >= (response.meta.last_page ?? 1)) return items
+  }
+}
 
 function safeJson(text: string): unknown {
   try {
