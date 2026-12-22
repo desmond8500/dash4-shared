@@ -748,4 +748,13 @@ describe("stock d'occasion", () => {
     expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/quantities/7/pdf?mode=both')
     expect(fetch.mock.calls[1]?.[0]).toBe('https://api.test/api/v1/quantities/7/pdf?mode=levels')
   })
+
+  it('demande les systèmes du chantier en PDF', async () => {
+    const fetch = vi.fn().mockImplementation(async () => new Response('PDF', { status: 200, headers: { 'Content-Type': 'application/pdf' } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+    await api.systemsPdf(4)
+    await api.systemsPdf(4, { mode: 'levels', systemId: 9 })
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/projects/4/systems-pdf?mode=both')
+    expect(fetch.mock.calls[1]?.[0]).toBe('https://api.test/api/v1/projects/4/systems-pdf?mode=levels&system_id=9')
+  })
 })

@@ -807,6 +807,16 @@ export function createApiClient(options: ApiClientOptions) {
       return requestBlob(`projects/${projectId}/synoptic${qs ? `?${qs}` : ''}`)
     },
 
+    /**
+     * Systèmes du chantier en PDF (sans équipements retirés, aucun prix) : `merged` (fusionné par système),
+     * `levels` (détaillé par niveau) ou `both` ; `systemId` pour un seul système.
+     */
+    systemsPdf(projectId: number, options: { mode?: QuantityPdfMode; systemId?: number | null } = {}): Promise<Blob> {
+      const query = new URLSearchParams({ mode: options.mode ?? 'both' })
+      if (options.systemId) query.set('system_id', String(options.systemId))
+      return requestBlob(`projects/${projectId}/systems-pdf?${query.toString()}`)
+    },
+
     /** Tableau de bord selon les droits ; l'ordre et le masquage sont propres à l'utilisateur. */
     dashboard: {
       async get(): Promise<DashboardData> {

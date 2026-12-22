@@ -2808,7 +2808,7 @@ export interface Quantity {
   updated_at: string | null
 }
 
-/** Quantitatif de chantier en PDF : fusionné, détaillé par niveau, ou les deux. */
+/** Quantitatif ou systèmes du chantier en PDF : fusionné, détaillé par niveau, ou les deux. */
 export type QuantityPdfMode = 'both' | 'merged' | 'levels'
 
 export const QUANTITY_PDF_MODES: Array<{ value: QuantityPdfMode; label: string }> = [
