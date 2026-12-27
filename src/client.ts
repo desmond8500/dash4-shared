@@ -109,6 +109,8 @@ import type {
   TransactionPayload,
   Article,
   ArticleFilters,
+  ArticleOffer,
+  ArticleOfferPayload,
   ArticlePayload,
   Brand,
   Provider,
@@ -2091,6 +2093,30 @@ export function createApiClient(options: ApiClientOptions) {
       },
       movements(filters: { article_id?: number; project_id?: number; type?: string; condition?: StockCondition; from?: string; to?: string; search?: string; page?: number; per_page?: number } = {}): Promise<Paginated<StockMovement>> {
         return request('GET', 'stock-movements', undefined, { ...filters })
+      },
+    },
+
+    /** Fournisseurs d'un article (offres) : le principal en tête ; son prix est le coût de l'article. */
+    articleOffers: {
+      async list(articleId: number): Promise<ArticleOffer[]> {
+        return (await request<Wrapped<ArticleOffer[]>>('GET', `articles/${articleId}/providers`)).data
+      },
+      /** Articles que vend un fournisseur (principal ou non). */
+      async forProvider(providerId: number): Promise<ArticleOffer[]> {
+        return (await request<Wrapped<ArticleOffer[]>>('GET', `providers/${providerId}/articles`)).data
+      },
+      async create(articleId: number, payload: ArticleOfferPayload & { provider_id: number }): Promise<ArticleOffer> {
+        return (await request<Wrapped<ArticleOffer>>('POST', `articles/${articleId}/providers`, payload)).data
+      },
+      async update(id: number, payload: ArticleOfferPayload): Promise<ArticleOffer> {
+        return (await request<Wrapped<ArticleOffer>>('PATCH', `article-providers/${id}`, payload)).data
+      },
+      /** Devient le fournisseur principal ; son prix devient le coût de l'article. */
+      async makePreferred(id: number): Promise<ArticleOffer> {
+        return (await request<Wrapped<ArticleOffer>>('POST', `article-providers/${id}/preferred`)).data
+      },
+      async remove(id: number): Promise<void> {
+        await request('DELETE', `article-providers/${id}`)
       },
     },
 

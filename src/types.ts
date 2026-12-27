@@ -1447,8 +1447,11 @@ export interface Article {
   unit: string | null
   brand_id: number | null
   brand?: { id: number; name: string } | null
+  /** Fournisseur principal : le coût de l'article suit le prix de son offre. */
   provider_id: number | null
   provider?: { id: number; name: string } | null
+  /** Sur la fiche : nombre de fournisseurs (offres). */
+  providers_count?: number
   quantity: number
   /** Stock d'occasion, à part du neuf : ni seuil ni achat. */
   used_quantity: number
@@ -1480,6 +1483,51 @@ export interface Article {
   created_at: string | null
   updated_at: string | null
   deleted_at: string | null
+}
+
+/**
+ * Offre d'un fournisseur pour un article (`articles/{id}/providers`). Prix et dernier prix payé avec `costs.view`.
+ * Le coût de l'article suit le prix de l'offre du fournisseur principal ; une réception d'achat enregistre le dernier prix payé.
+ */
+export interface ArticleOffer {
+  id: number
+  article_id: number
+  provider_id: number
+  provider?: { id: number; name: string; phone: string | null; email: string | null; deleted: boolean } | null
+  /** Sur la liste d'un fournisseur. */
+  article?: { id: number; designation: string; reference: string | null; quantity: number; min_quantity: number | null; is_low: boolean } | null
+  /** Fournisseur principal de l'article. */
+  is_preferred: boolean | null
+  /** Référence chez ce fournisseur (reprise sur les lignes d'achat). */
+  provider_reference: string | null
+  lead_time_days: number | null
+  min_order_quantity: number | null
+  url: string | null
+  notes: string | null
+  is_active: boolean
+  unit_cost?: number | null
+  foreign_price?: number | null
+  foreign_currency?: ForeignCurrency | null
+  price_updated_at?: string | null
+  last_purchase_cost?: number | null
+  last_purchased_at?: string | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface ArticleOfferPayload {
+  provider_reference?: string | null
+  /** `costs.view`. */
+  unit_cost?: number | null
+  foreign_price?: number | null
+  foreign_currency?: ForeignCurrency | null
+  lead_time_days?: number | null
+  min_order_quantity?: number | null
+  url?: string | null
+  notes?: string | null
+  is_active?: boolean
+  /** En faire le fournisseur principal (son prix devient le coût de l'article). */
+  preferred?: boolean
 }
 
 export interface ArticleFilters extends SyncFilters {
