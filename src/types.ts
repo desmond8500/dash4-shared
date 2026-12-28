@@ -2760,7 +2760,10 @@ export interface Plan {
   building_id: number | null
   level_id: number | null
   name: string
-  kind: 'image' | 'pdf'
+  /** `cad` : plan DashCAD (projet ouvert par `api.plans.cad`) ; `image` et `pdf` : anciens plans, en lecture seule. */
+  kind: PlanKind
+  /** Plans DashCAD : augmente à chaque enregistrement (contre les écrasements). */
+  revision: number
   mime: string
   size: number
   position: number
@@ -2774,6 +2777,45 @@ export interface Plan {
   building?: { id: number; name: string } | null
   level?: { id: number; name: string } | null
   updated_at: string | null
+}
+
+export type PlanKind = 'image' | 'pdf' | 'cad'
+
+/** Projet DashCAD d'un plan (`GET plans/{id}/cad`) : texte JSON, comme un fichier .dashcad. */
+export interface PlanCad {
+  id: number
+  name: string
+  revision: number
+  doc: string
+}
+
+/** Symbole DashCAD lié à un équipement du chantier (position relative dans le dessin, de 0 à 1). */
+export interface PlanCadMarker {
+  equipment_id: number
+  label?: string | null
+  x: number
+  y: number
+}
+
+export interface PlanCadSavePayload {
+  doc: string
+  /** Révision ouverte. */
+  base_revision: number
+  name?: string | null
+  /** Aperçu (data URL JPEG ou PNG) : il va dans le DOE et le PDF du plan. */
+  render?: string | null
+  render_width?: number | null
+  render_height?: number | null
+  markers?: PlanCadMarker[]
+  /** `fail` (défaut) : 409 si le plan a changé ailleurs ; `copy` : enregistré comme nouveau plan ; `overwrite`. */
+  on_conflict?: 'fail' | 'copy' | 'overwrite'
+  /** Mobile : contre les doublons si l'envoi est rejoué. */
+  client_uuid?: string
+}
+
+export interface PlanCadSaved {
+  data: Plan
+  meta: { conflict: boolean; copied: boolean }
 }
 
 export interface PlanMarkerPayload {

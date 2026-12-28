@@ -68,6 +68,9 @@ import type {
   ContractPayload,
   FlatRate,
   Plan,
+  PlanCad,
+  PlanCadSaved,
+  PlanCadSavePayload,
   PlanMarkerPayload,
   Quantity,
   QuantityPayload,
@@ -747,8 +750,20 @@ export function createApiClient(options: ApiClientOptions) {
       },
     },
 
-    /** Plans d'un chantier (image ou PDF) et marqueurs d'équipements. */
+    /** Plans d'un chantier : DashCAD, ou anciens plans (image ou PDF) avec leurs marqueurs d'équipements. */
     plans: {
+      /** Nouveau plan DashCAD (vide, ou projet `doc` en texte JSON). */
+      async createCad(projectId: number, payload: { name: string; building_id?: number | null; level_id?: number | null; doc?: string | null; client_uuid?: string }): Promise<Plan> {
+        return (await request<Wrapped<Plan>>('POST', `projects/${projectId}/plans/cad`, payload)).data
+      },
+      /** Projet DashCAD d'un plan et sa révision. */
+      async cad(id: number): Promise<PlanCad> {
+        return (await request<Wrapped<PlanCad>>('GET', `plans/${id}/cad`)).data
+      },
+      /** Enregistre le projet DashCAD ; 409 (`ApiError`) si le plan a été modifié ailleurs et `on_conflict` vaut `fail`. */
+      async saveCad(id: number, payload: PlanCadSavePayload): Promise<PlanCadSaved> {
+        return request<PlanCadSaved>('PUT', `plans/${id}/cad`, payload)
+      },
       /** Tous les plans des chantiers visibles, avec leur projet (consultation sur le mobile). */
       async all(search?: string): Promise<Plan[]> {
         return (await request<Wrapped<Plan[]>>('GET', 'plans', undefined, search ? { search } : {})).data

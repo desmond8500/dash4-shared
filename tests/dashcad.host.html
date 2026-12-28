@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><title>hôte</title>
+<iframe id=f src="/dist/dashcad/index.html" style="width:1200px;height:800px"></iframe>
+<script>
+window.got=[];
+addEventListener('message',e=>{if(e.data&&e.data.dash4===1){got.push(e.data);
+ if(e.data.type==='ready') f.contentWindow.postMessage({dash4:1,type:'open',doc:null,name:'Plan RDC',equipment:[{id:7,label:'CAM-ENTREE'}]},location.origin);
+ if(e.data.type==='pick-equipment') f.contentWindow.postMessage({dash4:1,type:'linked',index:e.data.index,equipment:{id:7,label:'CAM-ENTREE',article_id:12}},location.origin);
+ if(e.data.type==='save') f.contentWindow.postMessage({dash4:1,type:'saved',revision:1},location.origin);
+}});
+</script>
