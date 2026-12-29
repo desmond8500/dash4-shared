@@ -772,5 +772,14 @@ describe("stock d'occasion", () => {
     expect(form.getAll('document_ids[]')).toEqual(['5', '8'])
     expect([form.get('attach_proposal'), form.get('keep_files'), form.get('signature_id')]).toEqual(['1', '1', ''])
     expect((form.get('files[]') as File).name).toBe('plan.dwg')
+
+    // Même envoi pour les factures, relances, rapports et achats
+    const other = { to: ['a@b.sn'], subject: 'X', message: 'Y', files: [{ file: new Blob(['x']), filename: 'a.pdf' }] }
+    await api.invoices.send(4, other)
+    await api.invoices.remind(4, other)
+    await api.journals.send(5, other)
+    await api.purchases.send(6, { ...other, document: 'price_request' })
+    expect(fetch.mock.calls.slice(2).map((c) => String(c[0]).replace('https://api.test/api/v1/', ''))).toEqual(['invoices/4/send', 'invoices/4/remind', 'journals/5/send', 'purchases/6/send'])
+    expect((fetch.mock.calls[5]?.[1].body as FormData).get('document')).toBe('price_request')
   })
 })

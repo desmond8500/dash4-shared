@@ -1083,7 +1083,7 @@ export interface QuoteEmailRecord {
 }
 
 export interface QuoteEmailDraft {
-  /** Devis : taille totale des pièces jointes au choix ; absent si l'API ne sait pas les joindre. */
+  /** Taille totale des pièces jointes au choix ; absent si l'API ne sait pas les joindre. */
   attachments_max_bytes?: number
   suggestions: Array<{ email: string; name: string; label: string | null }>
   subject: string
@@ -1104,13 +1104,13 @@ export interface QuoteEmailPayload {
   document?: QuoteEmailDocument
 }
 
-/** Envoi depuis un devis : d'autres pièces jointes sont possibles (18 Mo au total, PDF compris). */
+/** Envoi d'un devis, d'une facture, d'un rapport ou d'un achat avec d'autres pièces jointes (18 Mo au total, PDF compris). */
 export interface QuoteSendPayload extends QuoteEmailPayload {
-  /** Documents du devis à joindre. */
+  /** Documents de la fiche à joindre. */
   document_ids?: number[]
   /** Fichiers à joindre (10 au plus). */
   files?: { file: Blob; filename: string }[]
-  /** Garder aussi `files` dans les documents du devis. */
+  /** Garder aussi `files` dans les documents de la fiche. */
   keep_files?: boolean
 }
 

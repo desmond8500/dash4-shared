@@ -138,7 +138,6 @@ import type {
   InvoicePayload,
   InvoicePaymentPayload,
   InvoiceSummary,
-  QuoteEmailPayload,
   QuoteSendPayload,
   QuoteExpensePayload,
   QuoteSystem,
@@ -419,6 +418,22 @@ export function createApiClient(options: ApiClientOptions) {
     return response
   }
 
+  /** Envoi d'un document par e-mail : JSON, ou multipart quand des fichiers sont ajoutés. */
+  async function sendEmail<T>(path: string, payload: Omit<QuoteSendPayload, 'document'> & { document?: string }): Promise<T> {
+    const { files = [], keep_files, ...data } = payload
+    if (!files.length) {
+      // Documents déjà sur le serveur : l'e-mail peut être long à partir
+      return (await request<Wrapped<T>>('POST', path, data, undefined, data.document_ids?.length ? timeouts.file : undefined)).data
+    }
+    const { to, cc, document_ids, ...fields } = data
+    const form = toForm({ ...fields, keep_files: keep_files ?? false })
+    for (const email of to) form.append('to[]', email)
+    for (const email of cc ?? []) form.append('cc[]', email)
+    for (const documentId of document_ids ?? []) form.append('document_ids[]', String(documentId))
+    for (const { file, filename } of files) form.append('files[]', file, filename)
+    return (await request<Wrapped<T>>('POST', path, form)).data
+  }
+
   return {
     request,
 
@@ -601,8 +616,8 @@ export function createApiClient(options: ApiClientOptions) {
         return (await request<Wrapped<QuoteEmailDraft>>('GET', `journals/${id}/email-draft`)).data
       },
       /** Envoie le rapport par e-mail avec son PDF. */
-      async send(id: number, payload: QuoteEmailPayload): Promise<Journal> {
-        return (await request<Wrapped<Journal>>('POST', `journals/${id}/send`, payload)).data
+      async send(id: number, payload: Omit<QuoteSendPayload, 'attach_proposal' | 'document'>): Promise<Journal> {
+        return sendEmail<Journal>(`journals/${id}/send`, payload)
       },
     },
 
@@ -1906,18 +1921,7 @@ export function createApiClient(options: ApiClientOptions) {
       },
       /** Envoie le devis par e-mail avec son PDF (un brouillon passe à « Envoyé »), ou la proposition seule (`document: 'proposal'`). */
       async send(id: number, payload: QuoteSendPayload): Promise<Quote> {
-        const { files = [], keep_files, ...data } = payload
-        if (!files.length) {
-          // Documents déjà sur le serveur : l'e-mail peut être long à partir
-          return (await request<Wrapped<Quote>>('POST', `quotes/${id}/send`, data, undefined, data.document_ids?.length ? timeouts.file : undefined)).data
-        }
-        const { to, cc, document_ids, ...fields } = data
-        const form = toForm({ ...fields, keep_files: keep_files ?? false })
-        for (const email of to) form.append('to[]', email)
-        for (const email of cc ?? []) form.append('cc[]', email)
-        for (const documentId of document_ids ?? []) form.append('document_ids[]', String(documentId))
-        for (const { file, filename } of files) form.append('files[]', file, filename)
-        return (await request<Wrapped<Quote>>('POST', `quotes/${id}/send`, form)).data
+        return sendEmail<Quote>(`quotes/${id}/send`, payload)
       },
     },
 
@@ -1983,15 +1987,15 @@ export function createApiClient(options: ApiClientOptions) {
       async emailDraft(id: number): Promise<QuoteEmailDraft> {
         return (await request<Wrapped<QuoteEmailDraft>>('GET', `invoices/${id}/email-draft`)).data
       },
-      async send(id: number, payload: Omit<QuoteEmailPayload, 'attach_proposal'>): Promise<Invoice> {
-        return (await request<Wrapped<Invoice>>('POST', `invoices/${id}/send`, payload)).data
+      async send(id: number, payload: Omit<QuoteSendPayload, 'attach_proposal'>): Promise<Invoice> {
+        return sendEmail<Invoice>(`invoices/${id}/send`, payload)
       },
       /** Relance suivante proposée (`level` : numéro de la relance). */
       async reminderDraft(id: number): Promise<QuoteEmailDraft & { level: number }> {
         return (await request<Wrapped<QuoteEmailDraft & { level: number }>>('GET', `invoices/${id}/reminder-draft`)).data
       },
-      async remind(id: number, payload: Omit<QuoteEmailPayload, 'attach_proposal'>): Promise<Invoice> {
-        return (await request<Wrapped<Invoice>>('POST', `invoices/${id}/remind`, payload)).data
+      async remind(id: number, payload: Omit<QuoteSendPayload, 'attach_proposal'>): Promise<Invoice> {
+        return sendEmail<Invoice>(`invoices/${id}/remind`, payload)
       },
       /** Avoir : `amount` absent = tout ce qui reste à annuler. */
       async createCreditNote(id: number, payload: { reason: string; amount?: number; issued_at?: string }): Promise<{ id: number; number: string; amount: number }> {
@@ -2198,8 +2202,8 @@ export function createApiClient(options: ApiClientOptions) {
       async emailDraft(id: number, document?: PurchaseEmailDocument): Promise<QuoteEmailDraft> {
         return (await request<Wrapped<QuoteEmailDraft>>('GET', `purchases/${id}/email-draft${document ? `?document=${document}` : ''}`)).data
       },
-      async send(id: number, payload: Omit<QuoteEmailPayload, 'attach_proposal' | 'document'> & { document?: PurchaseEmailDocument }): Promise<Purchase> {
-        return (await request<Wrapped<Purchase>>('POST', `purchases/${id}/send`, payload)).data
+      async send(id: number, payload: Omit<QuoteSendPayload, 'attach_proposal' | 'document'> & { document?: PurchaseEmailDocument }): Promise<Purchase> {
+        return sendEmail<Purchase>(`purchases/${id}/send`, payload)
       },
       async addPayment(id: number, payload: PurchasePaymentPayload): Promise<Purchase> {
         return (await request<Wrapped<Purchase>>('POST', `purchases/${id}/payments`, payload)).data
