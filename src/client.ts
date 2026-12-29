@@ -134,6 +134,8 @@ import type {
   Invoice,
   GroupableQuote,
   InvoiceCreatePayload,
+  InvoiceStatement,
+  InvoiceStatementPayload,
   InvoiceFilters,
   InvoiceLinePayload,
   InvoicePayload,
@@ -1923,6 +1925,40 @@ export function createApiClient(options: ApiClientOptions) {
       /** Envoie le devis par e-mail avec son PDF (un brouillon passe à « Envoyé »), ou la proposition seule (`document: 'proposal'`). */
       async send(id: number, payload: QuoteSendPayload): Promise<Quote> {
         return sendEmail<Quote>(`quotes/${id}/send`, payload)
+      },
+    },
+
+    /** Relevés de factures (`invoices.*`) : grouper des factures émises d'un client, sans les changer. */
+    invoiceStatements: {
+      list(filters: { client_id?: number; search?: string; page?: number; per_page?: number } = {}): Promise<Paginated<InvoiceStatement>> {
+        return request('GET', 'invoice-statements', undefined, { ...filters })
+      },
+      async get(id: number): Promise<InvoiceStatement> {
+        return (await request<Wrapped<InvoiceStatement>>('GET', `invoice-statements/${id}`)).data
+      },
+      async create(payload: InvoiceStatementPayload): Promise<InvoiceStatement> {
+        return (await request<Wrapped<InvoiceStatement>>('POST', 'invoice-statements', payload)).data
+      },
+      async update(id: number, payload: { title?: string; notes?: string | null }): Promise<InvoiceStatement> {
+        return (await request<Wrapped<InvoiceStatement>>('PATCH', `invoice-statements/${id}`, payload)).data
+      },
+      /** Le relevé seul : ses factures ne changent pas. */
+      async remove(id: number): Promise<void> {
+        await request('DELETE', `invoice-statements/${id}`)
+      },
+      /** `details` : chaque facture à la suite de la liste (par défaut). */
+      pdf(id: number, details = true): Promise<Blob> {
+        return requestBlob(`invoice-statements/${id}/pdf${details ? '' : '?details=0'}`)
+      },
+      async emailDraft(id: number): Promise<QuoteEmailDraft> {
+        return (await request<Wrapped<QuoteEmailDraft>>('GET', `invoice-statements/${id}/email-draft`)).data
+      },
+      async send(id: number, payload: Omit<QuoteSendPayload, 'attach_proposal' | 'document'>): Promise<InvoiceStatement> {
+        return sendEmail<InvoiceStatement>(`invoice-statements/${id}/send`, payload)
+      },
+      /** Règlement global, réparti de la facture la plus ancienne à la plus récente. */
+      async addPayment(id: number, payload: InvoicePaymentPayload): Promise<InvoiceStatement> {
+        return (await request<Wrapped<InvoiceStatement>>('POST', `invoice-statements/${id}/payments`, payload)).data
       },
     },
 

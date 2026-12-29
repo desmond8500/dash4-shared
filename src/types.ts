@@ -479,7 +479,7 @@ export interface RecordContact {
   created_at: string | null
 }
 
-export type AttachableType = 'clients' | 'projects' | 'quotes' | 'invoices' | 'articles' | 'brands' | 'providers' | 'purchases' | 'expenses' | 'tasks' | 'client-requests' | 'journals' | 'journal-sections' | 'tech-shares' | 'comments' | 'buildings' | 'installed-systems' | 'equipment' | 'reception-reports' | 'sheets' | 'contracts' | 'messages' | 'vehicles' | 'vehicle-papers' | 'tools' | 'systems'
+export type AttachableType = 'clients' | 'projects' | 'quotes' | 'invoices' | 'invoice-statements' | 'articles' | 'brands' | 'providers' | 'purchases' | 'expenses' | 'tasks' | 'client-requests' | 'journals' | 'journal-sections' | 'tech-shares' | 'comments' | 'buildings' | 'installed-systems' | 'equipment' | 'reception-reports' | 'sheets' | 'contracts' | 'messages' | 'vehicles' | 'vehicle-papers' | 'tools' | 'systems'
 
 export interface Note {
   id: number
@@ -632,7 +632,7 @@ export const TAX_MODE_LABELS: Record<TaxMode, string> = {
   none: 'Sans taxe',
 }
 
-export type DocumentType = 'quote' | 'invoice' | 'credit_note' | 'delivery_note' | 'purchase_order' | 'price_request'
+export type DocumentType = 'quote' | 'invoice' | 'credit_note' | 'delivery_note' | 'purchase_order' | 'price_request' | 'statement'
 
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   quote: 'Devis',
@@ -641,6 +641,7 @@ export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   delivery_note: 'Bons de livraison',
   purchase_order: 'Bons de commande',
   price_request: 'Demandes de prix',
+  statement: 'Relevés de factures',
 }
 
 export type SignatureDocument = 'quote' | 'invoice' | 'delivery_note' | 'purchase_order' | 'report' | 'acceptance' | 'contract' | 'internship'
@@ -1284,6 +1285,8 @@ export interface Invoice {
   percent: number
   quote_id: number | null
   quote?: { id: number; number: string; title: string; total: number } | null
+  /** Relevés qui contiennent la facture, sur la fiche. */
+  statements?: { id: number; number: string }[]
   /** Facture groupée, sur la fiche : les devis facturés. */
   quotes?: { id: number; number: string; title: string }[]
   quote_deposit_id: number | null
@@ -1327,6 +1330,35 @@ export interface Invoice {
   created_at: string | null
   updated_at: string | null
   deleted_at: string | null
+}
+
+/** Relevé : factures émises d'un client dans un seul document. Montants : ceux de ses factures (annulées exclues). */
+export interface InvoiceStatement {
+  id: number
+  number: string
+  title: string
+  notes: string | null
+  issued_at: string | null
+  client_id: number
+  client?: { id: number; name: string } | null
+  invoices?: Invoice[]
+  invoices_count: number
+  total: number
+  paid_amount: number
+  credited_amount: number
+  remaining_amount: number
+  emails?: QuoteEmailRecord[]
+  creator?: UserRef | null
+  can: { update: boolean; delete: boolean }
+  created_at: string | null
+}
+
+export interface InvoiceStatementPayload {
+  client_uuid?: string
+  /** Factures émises, pas encore soldées, du même client (deux au moins). */
+  invoice_ids: number[]
+  title?: string | null
+  notes?: string | null
 }
 
 export interface InvoiceFilters extends SyncFilters {
