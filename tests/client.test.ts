@@ -782,4 +782,13 @@ describe("stock d'occasion", () => {
     expect(fetch.mock.calls.slice(2).map((c) => String(c[0]).replace('https://api.test/api/v1/', ''))).toEqual(['invoices/4/send', 'invoices/4/remind', 'journals/5/send', 'purchases/6/send'])
     expect((fetch.mock.calls[5]?.[1].body as FormData).get('document')).toBe('price_request')
   })
+
+  it('propose les devis à regrouper et crée la facture groupée', async () => {
+    const fetch = vi.fn().mockImplementation(async () => jsonResponse(200, { data: [] }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+    await api.invoices.groupableQuotes(4)
+    await api.invoices.create({ quote_ids: [1, 2], title: 'Décembre' })
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/invoices/groupable-quotes?client_id=4')
+    expect(JSON.parse(fetch.mock.calls[1]?.[1].body)).toEqual({ quote_ids: [1, 2], title: 'Décembre' })
+  })
 })

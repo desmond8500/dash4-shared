@@ -1237,6 +1237,8 @@ export const PAYMENT_METHODS: Array<{ value: PaymentMethod; label: string }> = [
 ]
 
 export interface QuoteInvoiceSummary {
+  /** Facture groupée : `subtotal` est la part de ce devis, `total` et `paid_amount` toute la facture. */
+  grouped?: boolean
   id: number
   number: string | null
   title: string
@@ -1257,6 +1259,8 @@ export interface InvoiceLine {
   /** Négatif pour une remise ou une déduction. */
   unit_price: number
   line_total: number
+  /** Facture groupée : le devis que facture la ligne. */
+  source_quote_id?: number | null
 }
 
 export interface InvoicePayment {
@@ -1280,6 +1284,8 @@ export interface Invoice {
   percent: number
   quote_id: number | null
   quote?: { id: number; number: string; title: string; total: number } | null
+  /** Facture groupée, sur la fiche : les devis facturés. */
+  quotes?: { id: number; number: string; title: string }[]
   quote_deposit_id: number | null
   client_id: number
   client?: { id: number; name: string } | null
@@ -1349,7 +1355,24 @@ export type InvoiceCreatePayload = { client_uuid?: string } & (
   | { quote_id: number; scope: Exclude<InvoiceScope, 'custom'>; percent?: number; title?: string | null }
   | { quote_deposit_id: number }
   | { client_id: number; title?: string | null }
+  /** Facture groupée : plusieurs devis acceptés du même client, une ligne par devis. */
+  | { quote_ids: number[]; title?: string | null }
 )
+
+/** Devis accepté avec un reste à facturer, proposé pour une facture groupée. Montants hors taxes. */
+export interface GroupableQuote {
+  id: number
+  number: string
+  title: string
+  issued_at: string | null
+  project: { id: number; name: string } | null
+  tax_mode: Labelled<TaxMode>
+  vat_rate: number
+  brs_rate: number
+  net_amount: number
+  invoiced_net: number
+  remaining_to_invoice: number
+}
 
 export interface InvoicePayload {
   title?: string

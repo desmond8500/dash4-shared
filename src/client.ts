@@ -132,6 +132,7 @@ import type {
   StockMovementPayload,
   StockSummary,
   Invoice,
+  GroupableQuote,
   InvoiceCreatePayload,
   InvoiceFilters,
   InvoiceLinePayload,
@@ -1936,6 +1937,10 @@ export function createApiClient(options: ApiClientOptions) {
       },
       async get(id: number): Promise<Invoice> {
         return (await request<Wrapped<Invoice>>('GET', `invoices/${id}`)).data
+      },
+      /** Devis acceptés du client avec un reste à facturer, pour une facture groupée. */
+      async groupableQuotes(clientId: number): Promise<GroupableQuote[]> {
+        return (await request<Wrapped<GroupableQuote[]>>('GET', 'invoices/groupable-quotes', undefined, { client_id: clientId })).data
       },
       /** Crée un brouillon (sans numéro). */
       async create(payload: InvoiceCreatePayload): Promise<Invoice> {
