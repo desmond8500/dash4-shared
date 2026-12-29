@@ -1083,6 +1083,8 @@ export interface QuoteEmailRecord {
 }
 
 export interface QuoteEmailDraft {
+  /** Devis : taille totale des pièces jointes au choix ; absent si l'API ne sait pas les joindre. */
+  attachments_max_bytes?: number
   suggestions: Array<{ email: string; name: string; label: string | null }>
   subject: string
   /** Sans signature : celle choisie (`signature_id`) est ajoutée sous le message à l'envoi. */
