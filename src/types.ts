@@ -1102,6 +1102,16 @@ export interface QuoteEmailPayload {
   document?: QuoteEmailDocument
 }
 
+/** Envoi depuis un devis : d'autres pièces jointes sont possibles (18 Mo au total, PDF compris). */
+export interface QuoteSendPayload extends QuoteEmailPayload {
+  /** Documents du devis à joindre. */
+  document_ids?: number[]
+  /** Fichiers à joindre (10 au plus). */
+  files?: { file: Blob; filename: string }[]
+  /** Garder aussi `files` dans les documents du devis. */
+  keep_files?: boolean
+}
+
 /** Document envoyé depuis un devis : le devis (par défaut) ou la proposition technique seule. */
 export type QuoteEmailDocument = 'quote' | 'proposal'
 

@@ -139,6 +139,7 @@ import type {
   InvoicePaymentPayload,
   InvoiceSummary,
   QuoteEmailPayload,
+  QuoteSendPayload,
   QuoteExpensePayload,
   QuoteSystem,
   QuoteTemplate,
@@ -1904,8 +1905,19 @@ export function createApiClient(options: ApiClientOptions) {
         return (await request<Wrapped<Quote>>('POST', `quotes/${id}/quantities/lines`, { hidden })).data
       },
       /** Envoie le devis par e-mail avec son PDF (un brouillon passe à « Envoyé »), ou la proposition seule (`document: 'proposal'`). */
-      async send(id: number, payload: QuoteEmailPayload): Promise<Quote> {
-        return (await request<Wrapped<Quote>>('POST', `quotes/${id}/send`, payload)).data
+      async send(id: number, payload: QuoteSendPayload): Promise<Quote> {
+        const { files = [], keep_files, ...data } = payload
+        if (!files.length) {
+          // Documents déjà sur le serveur : l'e-mail peut être long à partir
+          return (await request<Wrapped<Quote>>('POST', `quotes/${id}/send`, data, undefined, data.document_ids?.length ? timeouts.file : undefined)).data
+        }
+        const { to, cc, document_ids, ...fields } = data
+        const form = toForm({ ...fields, keep_files: keep_files ?? false })
+        for (const email of to) form.append('to[]', email)
+        for (const email of cc ?? []) form.append('cc[]', email)
+        for (const documentId of document_ids ?? []) form.append('document_ids[]', String(documentId))
+        for (const { file, filename } of files) form.append('files[]', file, filename)
+        return (await request<Wrapped<Quote>>('POST', `quotes/${id}/send`, form)).data
       },
     },
 

@@ -757,4 +757,20 @@ describe("stock d'occasion", () => {
     expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/projects/4/systems-pdf?mode=both')
     expect(fetch.mock.calls[1]?.[0]).toBe('https://api.test/api/v1/projects/4/systems-pdf?mode=levels&system_id=9')
   })
+
+  it('envoie un devis avec des documents (JSON) ou des fichiers (multipart)', async () => {
+    const fetch = vi.fn().mockImplementation(async () => jsonResponse(200, { data: { id: 3 } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+    const mail = { to: ['a@b.sn', 'c@d.sn'], cc: [], subject: 'Devis', message: 'Bonjour', signature_id: null, attach_proposal: true, document_ids: [5, 8] }
+
+    await api.quotes.send(3, { ...mail, files: [], keep_files: true })
+    expect(JSON.parse(fetch.mock.calls[0]?.[1].body)).toEqual(mail)
+
+    await api.quotes.send(3, { ...mail, files: [{ file: new Blob(['x']), filename: 'plan.dwg' }], keep_files: true })
+    const form = fetch.mock.calls[1]?.[1].body as FormData
+    expect(form.getAll('to[]')).toEqual(['a@b.sn', 'c@d.sn'])
+    expect(form.getAll('document_ids[]')).toEqual(['5', '8'])
+    expect([form.get('attach_proposal'), form.get('keep_files'), form.get('signature_id')]).toEqual(['1', '1', ''])
+    expect((form.get('files[]') as File).name).toBe('plan.dwg')
+  })
 })
