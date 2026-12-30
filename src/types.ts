@@ -4371,17 +4371,23 @@ export interface PortalSystem {
   name: string
   building: string | null
   progress: number
-  /** Sans caractéristiques ni numéro de série ; absent avec une API plus ancienne. */
-  equipment?: {
-    id: number
-    name: string
-    model: string | null
-    location: string | null
-    quantity: number
-    status: Labelled<EquipmentStatus>
-    /** Équipement secondaire du précédent (disque d'un enregistreur…). */
-    secondary: boolean
-  }[]
+  /** Rangés par niveau ; sans caractéristiques ni numéro de série ; absent avec une API plus ancienne. */
+  equipment?: PortalEquipment[]
+}
+
+export interface PortalEquipment {
+  id: number
+  name: string
+  model: string | null
+  location: string | null
+  /** `level`, `room` et `article` : absents avec une API plus ancienne. */
+  level?: { name: string; building: string | null } | null
+  room?: string | null
+  article?: { id: number; name: string } | null
+  quantity: number
+  status: Labelled<EquipmentStatus>
+  /** Équipement secondaire du précédent (disque d'un enregistreur…). */
+  secondary: boolean
 }
 
 export interface PortalProject extends PortalProjectRow {
