@@ -803,4 +803,27 @@ describe("stock d'occasion", () => {
       'GET invoice-statements?client_id=4', 'POST invoice-statements', 'POST invoice-statements/2/payments', 'GET invoice-statements/2/pdf?details=0',
     ])
   })
+
+  it('ouvre une session de l\'espace client et ferme son jeton même sans réseau', async () => {
+    const storage = memoryStorage(null)
+    const fetch = vi.fn().mockImplementation(async () => jsonResponse(200, { token: 'client-1', account: { name: 'Awa' } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage, fetch })
+    expect((await api.portal.login('a@b.sn', 'secret')).name).toBe('Awa')
+    expect(await storage.get()).toBe('client-1')
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.test/api/v1/portal/auth/login')
+    fetch.mockImplementation(async () => { throw new TypeError('réseau') })
+    await expect(api.portal.logout()).rejects.toThrow()
+    expect(await storage.get()).toBeNull()
+  })
+
+  it('choisit ce que voit le client et télécharge ses fichiers', async () => {
+    const fetch = vi.fn().mockImplementation(async () => jsonResponse(200, { data: { client_visible: true } }))
+    const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
+    expect(await api.clientPortal.setVisible('projects', 7, true)).toBe(true)
+    await api.portal.file('quotes', 3)
+    await api.portal.file('documents', 4)
+    expect(fetch.mock.calls.map((c) => `${c[1].method} ${String(c[0]).replace('https://api.test/api/v1/', '')}`)).toEqual([
+      'PUT client-visibility/projects/7', 'GET portal/quotes/3/pdf', 'GET portal/documents/4/download',
+    ])
+  })
 })

@@ -136,6 +136,16 @@ import type {
   InvoiceCreatePayload,
   InvoiceStatement,
   InvoiceStatementPayload,
+  ClientPortalAccount,
+  ClientPortalInvitation,
+  ClientPortalSettings,
+  ClientVisibleType,
+  PortalAccount,
+  PortalFile,
+  PortalMessage,
+  PortalOverview,
+  PortalProject,
+  PortalQuote,
   InvoiceFilters,
   InvoiceLinePayload,
   InvoicePayload,
@@ -1925,6 +1935,78 @@ export function createApiClient(options: ApiClientOptions) {
       /** Envoie le devis par e-mail avec son PDF (un brouillon passe à « Envoyé »), ou la proposition seule (`document: 'proposal'`). */
       async send(id: number, payload: QuoteSendPayload): Promise<Quote> {
         return sendEmail<Quote>(`quotes/${id}/send`, payload)
+      },
+    },
+
+    /** Espace client, côté équipe : accès (`users.manage`), ce qui est montré, réponses aux questions. */
+    clientPortal: {
+      async get(clientId: number): Promise<ClientPortalSettings> {
+        return (await request<Wrapped<ClientPortalSettings>>('GET', `clients/${clientId}/portal`)).data
+      },
+      async invite(clientId: number, payload: { name: string; email: string; contact_id?: number | null }): Promise<ClientPortalInvitation> {
+        return (await request<Wrapped<ClientPortalInvitation>>('POST', `clients/${clientId}/portal-accounts`, payload)).data
+      },
+      /** Nouveau lien ; le précédent ne marche plus. */
+      async reinvite(accountId: number): Promise<ClientPortalInvitation> {
+        return (await request<Wrapped<ClientPortalInvitation>>('POST', `portal-accounts/${accountId}/invite`)).data
+      },
+      async update(accountId: number, payload: { name?: string; is_active?: boolean }): Promise<ClientPortalAccount> {
+        return (await request<Wrapped<ClientPortalAccount>>('PATCH', `portal-accounts/${accountId}`, payload)).data
+      },
+      async remove(accountId: number): Promise<void> {
+        await request('DELETE', `portal-accounts/${accountId}`)
+      },
+      async setVisible(type: ClientVisibleType, id: number, visible: boolean): Promise<boolean> {
+        return (await request<Wrapped<{ client_visible: boolean }>>('PUT', `client-visibility/${type}/${id}`, { visible })).data.client_visible
+      },
+      async messages(quoteId: number): Promise<PortalMessage[]> {
+        return (await request<Wrapped<PortalMessage[]>>('GET', `quotes/${quoteId}/client-messages`)).data
+      },
+      async reply(quoteId: number, body: string): Promise<PortalMessage[]> {
+        return (await request<Wrapped<PortalMessage[]>>('POST', `quotes/${quoteId}/client-messages`, { body })).data
+      },
+    },
+
+    /** Espace client, côté client : à utiliser avec un client d'API à part, qui garde son propre jeton. */
+    portal: {
+      async login(email: string, password: string): Promise<PortalAccount> {
+        const session = await request<{ token: string; account: PortalAccount }>('POST', 'portal/auth/login', { email, password })
+        await options.storage.set(session.token)
+        return session.account
+      },
+      /** Invitation ou mot de passe oublié : choisit le mot de passe et connecte. */
+      async setPassword(payload: { token: string; password: string; password_confirmation: string }): Promise<PortalAccount> {
+        const session = await request<{ token: string; account: PortalAccount }>('POST', 'portal/auth/password', payload)
+        await options.storage.set(session.token)
+        return session.account
+      },
+      async forgotPassword(email: string): Promise<string> {
+        return (await request<{ message: string }>('POST', 'portal/auth/forgot-password', { email })).message
+      },
+      async logout(): Promise<void> {
+        try {
+          await request('POST', 'portal/auth/logout')
+        } finally {
+          await options.storage.set(null)
+        }
+      },
+      async me(): Promise<PortalAccount> {
+        return (await request<Wrapped<PortalAccount>>('GET', 'portal/me')).data
+      },
+      async overview(): Promise<PortalOverview> {
+        return (await request<Wrapped<PortalOverview>>('GET', 'portal/overview')).data
+      },
+      async project(id: number): Promise<PortalProject> {
+        return (await request<Wrapped<PortalProject>>('GET', `portal/projects/${id}`)).data
+      },
+      async quote(id: number): Promise<PortalQuote> {
+        return (await request<Wrapped<PortalQuote>>('GET', `portal/quotes/${id}`)).data
+      },
+      async ask(quoteId: number, body: string): Promise<PortalMessage[]> {
+        return (await request<Wrapped<PortalMessage[]>>('POST', `portal/quotes/${quoteId}/messages`, { body })).data
+      },
+      file(kind: PortalFile, id: number): Promise<Blob> {
+        return requestBlob(`portal/${kind}/${id}/${kind === 'documents' ? 'download' : 'pdf'}`)
       },
     },
 

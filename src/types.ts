@@ -433,6 +433,8 @@ export interface AppNotification {
   contract_id?: number
   vehicle_id?: number
   invoice_id?: number
+  /** Question d'un client sur un devis (`quote.question`). */
+  quote_id?: number
   tool_id?: number
   tool_loan_id?: number
   /** Badges qui expirent (`badge.expiring`). */
@@ -513,6 +515,8 @@ export interface LinkPayload {
 }
 
 export interface Document {
+  /** Montré dans l'espace client (absent si l'API ne le connaît pas). */
+  client_visible?: boolean
   id: number
   name: string
   mime_type: string | null
@@ -524,6 +528,8 @@ export interface Document {
 }
 
 export interface Project {
+  /** Montré dans l'espace client (absent si l'API ne le connaît pas). */
+  client_visible?: boolean
   id: number
   client_uuid: string | null
   name: string
@@ -1275,6 +1281,8 @@ export interface InvoicePayment {
 }
 
 export interface Invoice {
+  /** Montré dans l'espace client (absent si l'API ne le connaît pas). */
+  client_visible?: boolean
   id: number
   client_uuid: string | null
   /** Attribué à l'émission ; `null` pour un brouillon. */
@@ -2371,6 +2379,8 @@ export interface JournalParticipantPayload {
 }
 
 export interface Journal {
+  /** Montré dans l'espace client (absent si l'API ne le connaît pas). */
+  client_visible?: boolean
   id: number
   client_uuid: string | null
   title: string
@@ -2730,6 +2740,8 @@ export interface Reserve {
 }
 
 export interface ReceptionReport {
+  /** Montré dans l'espace client (absent si l'API ne le connaît pas). */
+  client_visible?: boolean
   id: number
   project_id: number
   project?: { id: number; name: string }
@@ -4266,3 +4278,115 @@ export type BulkCommentType = 'projects' | 'tasks' | 'journals' | 'purchases' | 
 export type BulkComment = Comment & { record_id: number }
 /** Contact lié et sa fiche. */
 export type BulkRecordContact = RecordContact & { record_id: number }
+
+// ————— Espace client —————
+
+/** Fiches que l'équipe peut montrer dans l'espace client. */
+export type ClientVisibleType = 'projects' | 'journals' | 'documents' | 'reception-reports' | 'invoices'
+
+/** Accès d'une personne à l'espace client (côté équipe). */
+export interface ClientPortalAccount {
+  id: number
+  name: string
+  email: string
+  contact_id: number | null
+  is_active: boolean
+  /** A choisi son mot de passe. */
+  activated: boolean
+  invited_at: string | null
+  last_login_at: string | null
+}
+
+/** Réponse à une invitation : le lien n'est donné qu'une fois. */
+export interface ClientPortalInvitation extends ClientPortalAccount {
+  invite_url: string
+  email_sent: boolean
+}
+
+export interface ClientPortalSettings {
+  url: string
+  accounts: ClientPortalAccount[]
+  visible: { quotes: number; projects: number; invoices: number }
+}
+
+export interface PortalMessage {
+  id: number
+  from_client: boolean
+  author: string
+  body: string
+  created_at: string | null
+}
+
+export interface PortalAccount {
+  name: string
+  email: string
+  client: { name: string }
+  company: { name: string; phone: string | null; email: string | null }
+  currency: Currency
+}
+
+export interface PortalProjectRow {
+  id: number
+  name: string
+  status: Labelled<ProjectStatus>
+  start_date: string | null
+  end_date: string | null
+  /** Null : aucun avancement saisi. */
+  progress: number | null
+}
+
+export interface PortalQuoteRow {
+  id: number
+  number: string
+  title: string
+  status: Labelled<QuoteStatus>
+  issued_at: string | null
+  valid_until: string | null
+  total: number
+  project: { id: number; name: string } | null
+  /** Réponses pas encore lues (accueil). */
+  unread?: number
+}
+
+export interface PortalInvoiceRow {
+  id: number
+  number: string
+  title: string
+  status: Labelled<InvoiceStatus>
+  issued_at: string | null
+  due_at: string | null
+  total: number
+  remaining_amount: number
+}
+
+export interface PortalOverview {
+  projects: PortalProjectRow[]
+  quotes: PortalQuoteRow[]
+  invoices: PortalInvoiceRow[]
+}
+
+export interface PortalProject extends PortalProjectRow {
+  address: string | null
+  systems: { id: number; name: string; building: string | null; progress: number }[]
+  interventions: { from: string | null; to: string | null }[]
+  quotes: PortalQuoteRow[]
+  invoices: PortalInvoiceRow[]
+  reports: { id: number; title: string; type: string; date: string | null }[]
+  reception_reports: { id: number; title: string; status: string; date: string | null }[]
+  documents: { id: number; name: string; size: number; date: string | null }[]
+}
+
+export interface PortalQuote extends PortalQuoteRow {
+  subtotal: number
+  discount_amount: number
+  tax: { label: string; amount: number }
+  sections: {
+    id: number
+    title: string
+    lines: { id: number; designation: string; reference: string | null; unit: string | null; quantity: number; unit_price: number; line_total: number }[]
+  }[]
+  messages: PortalMessage[]
+}
+
+/** Fichiers téléchargeables dans l'espace client. */
+export type PortalFile = 'quotes' | 'invoices' | 'reports' | 'reception-reports' | 'documents'
