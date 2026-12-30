@@ -4343,7 +4343,8 @@ export interface PortalQuoteRow {
   issued_at: string | null
   valid_until: string | null
   total: number
-  project: { id: number; name: string } | null
+  /** `visible` : la page du projet est ouverte au client. */
+  project: { id: number; name: string; visible?: boolean } | null
   /** Réponses pas encore lues (accueil). */
   unread?: number
 }
