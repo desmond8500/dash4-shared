@@ -1275,6 +1275,8 @@ export interface InvoicePayment {
   amount: number
   paid_at: string | null
   method: Labelled<PaymentMethod>
+  /** Acompte payé sur le devis, déduit de la facture (absent avec une API plus ancienne). */
+  quote_deposit_id?: number | null
   reference: string | null
   note: string | null
   creator: UserRef | null
@@ -1318,6 +1320,10 @@ export interface Invoice {
   tax_amount: number
   total: number
   paid_amount: number
+  /** Acomptes du devis déduits, compris dans `paid_amount` (fiche et relevé). */
+  deposits_amount?: number
+  /** Fiche : acomptes payés sur le devis, à déduire (à l'émission pour un brouillon). */
+  deductible_deposits?: number
   /** Total des avoirs émis sur la facture. */
   credited_amount?: number
   /** Reste à payer : total − paiements − avoirs. */
@@ -1353,6 +1359,10 @@ export interface InvoiceStatement {
   invoices_count: number
   total: number
   paid_amount: number
+  /** Acomptes des devis déduits, compris dans `paid_amount`. */
+  deposits_amount?: number
+  /** Fiche : acomptes payés sur les devis, pas encore déduits des factures. */
+  deductible_deposits?: number
   credited_amount: number
   remaining_amount: number
   emails?: QuoteEmailRecord[]
@@ -1365,6 +1375,8 @@ export interface InvoiceStatementPayload {
   client_uuid?: string
   /** Factures émises, pas encore soldées, du même client (deux au moins). */
   invoice_ids: number[]
+  /** Déduire des factures les acomptes déjà payés sur leurs devis (oui par défaut). */
+  deduct_deposits?: boolean
   title?: string | null
   notes?: string | null
 }
@@ -1412,6 +1424,8 @@ export interface GroupableQuote {
   net_amount: number
   invoiced_net: number
   remaining_to_invoice: number
+  /** Acomptes payés, taxe comprise, déduits à l'émission (absent avec une API plus ancienne). */
+  deposits_paid?: number
 }
 
 export interface InvoicePayload {

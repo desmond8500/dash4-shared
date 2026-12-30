@@ -2038,6 +2038,10 @@ export function createApiClient(options: ApiClientOptions) {
       async send(id: number, payload: Omit<QuoteSendPayload, 'attach_proposal' | 'document'>): Promise<InvoiceStatement> {
         return sendEmail<InvoiceStatement>(`invoice-statements/${id}/send`, payload)
       },
+      /** Déduit des factures les acomptes déjà payés sur leurs devis. */
+      async deductDeposits(id: number): Promise<InvoiceStatement> {
+        return (await request<Wrapped<InvoiceStatement>>('POST', `invoice-statements/${id}/deduct-deposits`)).data
+      },
       /** Règlement global, réparti de la facture la plus ancienne à la plus récente. */
       async addPayment(id: number, payload: InvoicePaymentPayload): Promise<InvoiceStatement> {
         return (await request<Wrapped<InvoiceStatement>>('POST', `invoice-statements/${id}/payments`, payload)).data
@@ -2087,6 +2091,10 @@ export function createApiClient(options: ApiClientOptions) {
       },
       async cancel(id: number): Promise<Invoice> {
         return (await request<Wrapped<Invoice>>('POST', `invoices/${id}/cancel`)).data
+      },
+      /** Déduit les acomptes déjà payés sur le devis (facture émise). */
+      async deductDeposits(id: number): Promise<Invoice> {
+        return (await request<Wrapped<Invoice>>('POST', `invoices/${id}/deduct-deposits`)).data
       },
       async addPayment(id: number, payload: InvoicePaymentPayload): Promise<Invoice> {
         return (await request<Wrapped<Invoice>>('POST', `invoices/${id}/payments`, payload)).data
