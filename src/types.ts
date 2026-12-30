@@ -4366,9 +4366,27 @@ export interface PortalOverview {
   invoices: PortalInvoiceRow[]
 }
 
+export interface PortalSystem {
+  id: number
+  name: string
+  building: string | null
+  progress: number
+  /** Sans caractéristiques ni numéro de série ; absent avec une API plus ancienne. */
+  equipment?: {
+    id: number
+    name: string
+    model: string | null
+    location: string | null
+    quantity: number
+    status: Labelled<EquipmentStatus>
+    /** Équipement secondaire du précédent (disque d'un enregistreur…). */
+    secondary: boolean
+  }[]
+}
+
 export interface PortalProject extends PortalProjectRow {
   address: string | null
-  systems: { id: number; name: string; building: string | null; progress: number }[]
+  systems: PortalSystem[]
   interventions: { from: string | null; to: string | null }[]
   quotes: PortalQuoteRow[]
   invoices: PortalInvoiceRow[]
