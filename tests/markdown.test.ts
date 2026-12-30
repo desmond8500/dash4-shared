@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyMarkdown, continueList, indentList, markdownToText, renderMarkdown } from '../src/markdown.js'
+import { applyMarkdown, continueList, enterInTable, indentList, insertTable, markdownToText, moveInTable, renderMarkdown } from '../src/markdown.js'
 
 describe('renderMarkdown', () => {
   it('rend la mise en forme courante', () => {
@@ -94,5 +94,61 @@ describe('indentList', () => {
     expect(indentList('- a\n  - b', 8, 8, true)).toEqual({ text: '- a\n- b', start: 6, end: 6 })
     expect(indentList('- a\n- b', 0, 7)).toEqual({ text: '  - a\n  - b', start: 2, end: 11 })
     expect(indentList('texte', 2, 2)).toBeNull()
+  })
+})
+
+describe('tableaux', () => {
+  /** « | » étant la barre des cellules, le curseur est noté « ^ » et la sélection « ^…^ ». */
+  const at = (marked: string) => ({ text: marked.replace('^', ''), position: marked.indexOf('^') })
+  const show = (r: { text: string; start: number; end: number } | null) =>
+    r && (r.start === r.end ? `${r.text.slice(0, r.start)}^${r.text.slice(r.start)}` : `${r.text.slice(0, r.start)}^${r.text.slice(r.start, r.end)}^${r.text.slice(r.end)}`)
+  const insert = (m: string, c = 2, r = 1) => show(insertTable(at(m).text, at(m).position, c, r))
+  const tab = (m: string, back = false) => show(moveInTable(at(m).text, at(m).position, back))
+  const enter = (m: string) => show(enterInTable(at(m).text, at(m).position, at(m).position))
+
+  it('affiche un tableau, ses alignements et sa mise en forme, sans HTML saisi', () => {
+    expect(renderMarkdown('Avant\n| Zone | Qté | État |\n|---|--:|:-:|\n| **RDC** | 4 |\n| <b>x</b> | a \\| b | ok | trop |\nAprès')).toBe(
+      '<p>Avant</p><div class="md-table"><table><thead><tr><th>Zone</th><th class="md-right">Qté</th><th class="md-center">État</th></tr></thead>'
+      + '<tbody><tr><td><strong>RDC</strong></td><td class="md-right">4</td><td class="md-center"></td></tr>'
+      + '<tr><td>&lt;b&gt;x&lt;/b&gt;</td><td class="md-right">a | b</td><td class="md-center">ok</td></tr></tbody></table></div><p>Après</p>',
+    )
+  })
+
+  it('laisse une barre ordinaire et un séparateur tels quels', () => {
+    expect(renderMarkdown('a | b\nc')).toBe('<p>a | b<br>c</p>')
+    expect(renderMarkdown('a | b\n---')).toBe('<p>a | b</p><hr>')
+  })
+
+  it('donne le texte simple d’un tableau', () => {
+    expect(markdownToText('| Zone | Qté |\n| --- | --- |\n| **RDC** | 4 |\n|  |  |')).toBe('Zone · Qté\nRDC · 4')
+  })
+
+  it('insère un tableau entouré de lignes vides', () => {
+    const table = '| ^Colonne 1^ | Colonne 2 |\n| --- | --- |\n|  |  |'
+    expect(insert('^')).toBe(table)
+    expect(insert('Tex^te')).toBe(`Texte\n\n${table}`)
+    expect(insert('Un\n^\nDeux')).toBe(`Un\n\n${table}\n\nDeux`)
+    expect(insert('Un^\n\nDeux')).toBe(`Un\n\n${table}\n\nDeux`)
+    // Déjà dans un tableau : dessous, sans le couper
+    expect(insert('| a^ |\n| - |\n| b |')).toBe(`| a |\n| - |\n| b |\n\n${table}`)
+  })
+
+  it('Tab passe de cellule en cellule, puis ajoute une ligne', () => {
+    expect(tab('| a^ | b |\n| - | - |\n| c |  |')).toBe('| a | ^b^ |\n| - | - |\n| c |  |')
+    expect(tab('| a | b^ |\n| - | - |\n| c |  |')).toBe('| a | b |\n| - | - |\n| ^c^ |  |')
+    expect(tab('| a | b |\n| - | - |\n| c^ |  |')).toBe('| a | b |\n| - | - |\n| c | ^ |')
+    expect(tab('| a | b |\n| - | - |\n| c | ^ |')).toBe('| a | b |\n| - | - |\n| c |  |\n| ^ |  |')
+    expect(tab('| a | b |\n| - | - |\n| ^c |  |', true)).toBe('| a | ^b^ |\n| - | - |\n| c |  |')
+    expect(tab('| ^a | b |\n| - | - |', true)).toBeNull()
+    expect(tab('texte^ | simple')).toBeNull()
+  })
+
+  it('Entrée ajoute une ligne, et sort du tableau sur une ligne vide', () => {
+    expect(enter('| a^ | b |\n| - | - |\n| c | d |')).toBe('| a | b |\n| - | - |\n| ^ |  |\n| c | d |')
+    expect(enter('| a |\n| - |\n| c^ |\nfin')).toBe('| a |\n| - |\n| c |\n| ^ |\nfin')
+    expect(enter('| a |\n| - |\n| c |\n| ^ |')).toBe('| a |\n| - |\n| c |\n\n^')
+    expect(enter('| a |\n| - |\n| c |\n| ^ |\n\nfin')).toBe('| a |\n| - |\n| c |\n\n^\nfin')
+    expect(enter('^| a |\n| - |')).toBeNull()
+    expect(enter('texte^')).toBeNull()
   })
 })

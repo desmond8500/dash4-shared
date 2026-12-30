@@ -1,7 +1,7 @@
 /**
  * Markdown simple et sûr pour les zones de texte de Dash4 : tout le HTML saisi est échappé, puis seule
  * une petite syntaxe est reconnue — titres (#, ##, ###), **gras**, *italique*, ~~barré~~, `code`,
- * listes (- ou 1.), cases [ ] / [x], citations (>), séparateur (---), liens [texte](https://…)
+ * listes (- ou 1.), cases [ ] / [x], citations (>), séparateur (---), tableaux (| a | b |), liens [texte](https://…)
  * et adresses web ou e-mail nues. Les retours à la ligne simples sont gardés.
  */
 
@@ -48,7 +48,29 @@ function inline(text: string, mentions: string[] = []): string {
   return s.replace(/\u0001(\d+)\u0001/g, (_, i: string) => links[Number(i)]!).replace(/\u0000(\d+)\u0000/g, (_, i: string) => codes[Number(i)]!)
 }
 
-type Block = { kind: 'p' | 'h1' | 'h2' | 'h3' | 'quote' | 'ul' | 'ol' | 'hr'; lines: string[] }
+/** Ligne « | --- | :---: | » sous l'en-tête d'un tableau. */
+const TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/
+const isTableRule = (line: string | undefined): boolean => line !== undefined && line.includes('|') && TABLE_RULE.test(line)
+
+/** Masque les `\\|` sans changer la longueur du texte (pas de « lookbehind » : inconnu des anciens Safari). */
+const maskBars = (line: string): string => line.replace(/\\\|/g, '\u0002\u0002')
+
+/** Cellules d'une ligne de tableau ; `\\|` est une barre dans le texte. */
+function tableCells(line: string): string[] {
+  const body = maskBars(line).trim().replace(/^\|/, '').replace(/\|$/, '')
+  return body.split('|').map((c) => c.trim().replace(/\u0002\u0002/g, '|'))
+}
+
+/** `lines` : en-tête, ligne de séparation, puis lignes du tableau. */
+function renderTable(lines: string[], inl: (t: string) => string): string {
+  const head = tableCells(lines[0]!)
+  const align = tableCells(lines[1]!).map((c) => (/^:-+:$/.test(c) ? ' class="md-center"' : /-:$/.test(c) ? ' class="md-right"' : ''))
+  const row = (cells: string[], tag: 'th' | 'td') => `<tr>${head.map((_, i) => `<${tag}${align[i] ?? ''}>${inl(cells[i] ?? '')}</${tag}>`).join('')}</tr>`
+  const body = lines.slice(2).map((l) => row(tableCells(l), 'td')).join('')
+  return `<div class="md-table"><table><thead>${row(head, 'th')}</thead>${body ? `<tbody>${body}</tbody>` : ''}</table></div>`
+}
+
+type Block = { kind: 'table' | 'p' | 'h1' | 'h2' | 'h3' | 'quote' | 'ul' | 'ol' | 'hr'; lines: string[] }
 
 /** Texte Markdown → HTML sûr (à afficher avec v-html). Texte vide → ''. */
 export interface MarkdownOptions {
@@ -71,11 +93,17 @@ export function renderMarkdown(text: string | null | undefined, options: Markdow
       blocks.push(state.current)
     }
   }
-  for (const raw of text.replace(/\r\n?/g, '\n').split('\n')) {
+  const source = text.replace(/\r\n?/g, '\n').split('\n')
+  for (let n = 0; n < source.length; n++) {
+    const raw = source[n]!
     const line = raw.replace(/\s+$/, '')
     let m: RegExpMatchArray | null
     const current = state.current
     if (!line.trim()) {
+      state.current = null
+    } else if (line.includes('|') && isTableRule(source[n + 1]) && tableCells(line).length === tableCells(source[n + 1]!).length) {
+      push('table', line)
+      while (source[n + 1]?.includes('|')) state.current!.lines.push(source[++n]!)
       state.current = null
     } else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
       push('hr', '')
@@ -110,6 +138,8 @@ export function renderMarkdown(text: string | null | undefined, options: Markdow
         case 'h2':
         case 'h3':
           return `<${b.kind}>${inl(b.lines[0]!)}</${b.kind}>`
+        case 'table':
+          return renderTable(b.lines, inl)
         case 'quote':
           return `<blockquote>${b.lines.map(inl).join('<br>')}</blockquote>`
         case 'ul':
@@ -128,6 +158,8 @@ export function markdownToText(text: string | null | undefined): string {
   if (!text) return ''
   return text
     .replace(/\r\n?/g, '\n')
+    .replace(/^.*\|.*(\n|$)/gm, (l) => (isTableRule(l) ? '' : l))
+    .replace(/^\s*\|(.*)\|\s*$/gm, (l) => tableCells(l).filter(Boolean).join(' · '))
     .replace(/^#{1,3}\s+/gm, '')
     .replace(/^>\s?/gm, '')
     .replace(/^\s*[-*+]\s+(\[[ xX]\]\s+)?/gm, '• ')
@@ -247,4 +279,99 @@ export function indentList(text: string, start: number, end: number, outdent = f
   })
   const next = text.slice(0, lineStart) + changed.join('\n') + text.slice(lineEnd)
   return { text: next, start: Math.max(lineStart, start + firstShift), end: Math.max(lineStart, end + total) }
+}
+
+interface TableAt {
+  /** Lignes du tableau : position dans le texte et contenu ; la deuxième est la ligne de séparation. */
+  lines: { start: number; end: number; text: string }[]
+  /** Ligne qui contient le curseur. */
+  row: number
+}
+
+/** Tableau sous le curseur, ou null. */
+function tableAt(text: string, position: number): TableAt | null {
+  let offset = 0
+  const all = text.split('\n').map((l) => {
+    const line = { start: offset, end: offset + l.length, text: l }
+    offset += l.length + 1
+    return line
+  })
+  const at = all.findIndex((l) => position <= l.end)
+  if (at === -1 || !all[at]!.text.includes('|')) return null
+  let first = at
+  while (first > 0 && all[first - 1]!.text.includes('|')) first--
+  let last = at
+  while (last < all.length - 1 && all[last + 1]!.text.includes('|')) last++
+  const lines = all.slice(first, last + 1)
+  return isTableRule(lines[1]?.text) ? { lines, row: at - first } : null
+}
+
+/** Contenu de chaque cellule d'une ligne (sans les espaces autour) ; `from` : début de la cellule, barre comprise. */
+function cellRanges(line: TableAt['lines'][number]): { from: number; start: number; end: number }[] {
+  const masked = maskBars(line.text)
+  const bars = [...masked.matchAll(/\|/g)].map((m) => m.index)
+  const edges = [...(line.text.trimStart().startsWith('|') ? [] : [-1]), ...bars]
+  if (!/\|\s*$/.test(masked)) edges.push(line.text.length)
+  return edges.slice(0, -1).map((edge, i) => {
+    const raw = line.text.slice(edge + 1, edges[i + 1])
+    const lead = raw.trim() ? raw.length - raw.trimStart().length : Math.min(1, raw.length)
+    const start = line.start + edge + 1 + lead
+    return { from: line.start + Math.max(edge, 0), start, end: start + raw.trim().length }
+  })
+}
+
+const emptyRow = (columns: number): string => `|${'  |'.repeat(columns)}`
+
+function addRow(text: string, after: TableAt['lines'][number], columns: number): MarkdownEdit {
+  const caret = after.end + 3
+  return { text: `${text.slice(0, after.end)}\n${emptyRow(columns)}${text.slice(after.end)}`, start: caret, end: caret }
+}
+
+/**
+ * Insère un tableau vide sous la ligne du curseur (ou sous le tableau où il se trouve), entouré de lignes
+ * vides ; le titre de la première colonne est sélectionné, prêt à être remplacé.
+ */
+export function insertTable(text: string, position: number, columns: number, rows: number): MarkdownEdit {
+  const inside = tableAt(text, position)
+  const lineBreak = text.indexOf('\n', position)
+  const at = inside ? inside.lines[inside.lines.length - 1]!.end : lineBreak === -1 ? text.length : lineBreak
+  const before = text.slice(0, at)
+  const after = text.slice(at)
+  const lead = !before.trim() || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n'
+  const tail = after.trim() && !after.startsWith('\n\n') ? '\n' : ''
+  const titles = Array.from({ length: columns }, (_, i) => `Colonne ${i + 1}`)
+  const table = [`| ${titles.join(' | ')} |`, `|${' --- |'.repeat(columns)}`, ...Array.from({ length: rows }, () => emptyRow(columns))].join('\n')
+  const start = at + lead.length + 2
+  return { text: before + lead + table + tail + after, start, end: start + titles[0]!.length }
+}
+
+/**
+ * Tabulation dans un tableau : sélectionne la cellule suivante (Maj+Tab : la précédente) ; après la dernière,
+ * ajoute une ligne. Renvoie null hors d'un tableau et avant la première cellule (la touche garde son rôle).
+ */
+export function moveInTable(text: string, position: number, back = false): MarkdownEdit | null {
+  const table = tableAt(text, position)
+  if (!table) return null
+  const cells = table.lines.flatMap((l, i) => (i === 1 ? [] : cellRanges(l)))
+  // Dernière cellule commencée avant le curseur ; sur la ligne de séparation, la fin de l'en-tête
+  const current = cells.reduce((found, c, i) => (c.from < position || c.start <= position ? i : found), -1)
+  const next = cells[back ? current - 1 : current + 1]
+  if (next) return { text, start: next.start, end: next.end }
+  return back ? null : addRow(text, table.lines[table.lines.length - 1]!, cellRanges(table.lines[0]!).length)
+}
+
+/**
+ * Entrée dans un tableau : ajoute une ligne dessous. Sur une dernière ligne vide, la retire et sort du tableau.
+ * Renvoie null hors d'un tableau, ou au début d'une ligne (l'Entrée garde son comportement normal).
+ */
+export function enterInTable(text: string, start: number, end: number): MarkdownEdit | null {
+  const table = start === end ? tableAt(text, start) : null
+  if (!table) return null
+  const line = table.lines[table.row]!
+  if (start <= line.start + (line.text.length - line.text.trimStart().length)) return null
+  if (table.row > 1 && table.row === table.lines.length - 1 && cellRanges(line).every((c) => c.start === c.end)) {
+    const after = text.slice(line.end)
+    return { text: text.slice(0, line.start) + (after || '\n'), start: line.start + 1, end: line.start + 1 }
+  }
+  return addRow(text, table.lines[Math.max(1, table.row)]!, cellRanges(table.lines[0]!).length)
 }
