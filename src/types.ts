@@ -4401,15 +4401,19 @@ export interface PortalProject extends PortalProjectRow {
   documents: { id: number; name: string; size: number; date: string | null }[]
 }
 
+export interface PortalQuoteSection {
+  id: number
+  title: string
+  lines: { id: number; designation: string; reference: string | null; unit: string | null; quantity: number; unit_price: number; line_total: number }[]
+}
+
 export interface PortalQuote extends PortalQuoteRow {
   subtotal: number
   discount_amount: number
   tax: { label: string; amount: number }
-  sections: {
-    id: number
-    title: string
-    lines: { id: number; designation: string; reference: string | null; unit: string | null; quantity: number; unit_price: number; line_total: number }[]
-  }[]
+  sections: PortalQuoteSection[]
+  /** Devis groupé : contenu de chaque devis regroupé ; absent avec une API plus ancienne. */
+  grouped_quotes?: { id: number; number: string; title: string; subtotal: number; discount_amount: number; sections: PortalQuoteSection[] }[]
   messages: PortalMessage[]
 }
 
