@@ -136,6 +136,7 @@ import type {
   InvoiceCreatePayload,
   InvoiceStatement,
   InvoiceStatementPayload,
+  InvoiceStatementUpdatePayload,
   ClientPortalAccount,
   ClientPortalInvitation,
   ClientPortalSettings,
@@ -2021,7 +2022,7 @@ export function createApiClient(options: ApiClientOptions) {
       async create(payload: InvoiceStatementPayload): Promise<InvoiceStatement> {
         return (await request<Wrapped<InvoiceStatement>>('POST', 'invoice-statements', payload)).data
       },
-      async update(id: number, payload: { title?: string; notes?: string | null }): Promise<InvoiceStatement> {
+      async update(id: number, payload: InvoiceStatementUpdatePayload): Promise<InvoiceStatement> {
         return (await request<Wrapped<InvoiceStatement>>('PATCH', `invoice-statements/${id}`, payload)).data
       },
       /** Le relevé seul : ses factures ne changent pas. */

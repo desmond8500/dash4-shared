@@ -797,10 +797,11 @@ describe("stock d'occasion", () => {
     const api = createApiClient({ baseUrl: 'https://api.test/api', storage: memoryStorage('t'), fetch })
     await api.invoiceStatements.list({ client_id: 4 })
     await api.invoiceStatements.create({ invoice_ids: [1, 2] })
+    await api.invoiceStatements.update(2, { issued_at: '2026-12-15', invoice_ids: [1, 3] })
     await api.invoiceStatements.addPayment(2, { amount: 1000, method: 'wave' })
     await api.invoiceStatements.pdf(2, false)
     expect(fetch.mock.calls.map((c) => `${c[1].method} ${String(c[0]).replace('https://api.test/api/v1/', '')}`)).toEqual([
-      'GET invoice-statements?client_id=4', 'POST invoice-statements', 'POST invoice-statements/2/payments', 'GET invoice-statements/2/pdf?details=0',
+      'GET invoice-statements?client_id=4', 'POST invoice-statements', 'PATCH invoice-statements/2', 'POST invoice-statements/2/payments', 'GET invoice-statements/2/pdf?details=0',
     ])
   })
 

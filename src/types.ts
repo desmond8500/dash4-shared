@@ -1381,6 +1381,16 @@ export interface InvoiceStatementPayload {
   notes?: string | null
 }
 
+export interface InvoiceStatementUpdatePayload {
+  title?: string
+  notes?: string | null
+  issued_at?: string
+  /** Liste complète des factures (deux au moins) : les absentes sont retirées, les nouvelles doivent être émises et non soldées. */
+  invoice_ids?: number[]
+  /** Déduire des factures ajoutées les acomptes déjà payés sur leurs devis (oui par défaut). */
+  deduct_deposits?: boolean
+}
+
 export interface InvoiceFilters extends SyncFilters {
   search?: string
   /** Plusieurs statuts séparés par des virgules. */
