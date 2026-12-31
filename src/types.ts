@@ -1355,7 +1355,10 @@ export interface InvoiceStatement {
   issued_at: string | null
   client_id: number
   client?: { id: number; name: string } | null
+  /** Dans l'ordre choisi à la main (`manual_order`), sinon de la plus ancienne à la plus récente. */
   invoices?: Invoice[]
+  /** Absent : l'API ne sait pas encore ordonner. */
+  manual_order?: boolean
   invoices_count: number
   total: number
   paid_amount: number
@@ -1387,6 +1390,8 @@ export interface InvoiceStatementUpdatePayload {
   issued_at?: string
   /** Liste complète des factures (deux au moins) : les absentes sont retirées, les nouvelles doivent être émises et non soldées. */
   invoice_ids?: number[]
+  /** Avec `invoice_ids` : `true` garde l'ordre de la liste, `false` revient à l'ordre des dates ; absent, l'ordre ne change pas. */
+  manual_order?: boolean
   /** Déduire des factures ajoutées les acomptes déjà payés sur leurs devis (oui par défaut). */
   deduct_deposits?: boolean
 }
